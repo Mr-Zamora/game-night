@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imposter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#17122b; color:#f5efe4;
+         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:28px 20px 48px; }
+  h1 { font-size:44px; margin:0 0 6px; letter-spacing:-.02em; }
+  h2 { font-size:30px; margin:0 0 14px; }
+  p { color:#bdb4d4; line-height:1.5; }
+  textarea { width:100%; min-height:160px; font-size:19px; padding:14px; border-radius:16px;
+             border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#f5efe4; }
+  .row { display:flex; gap:12px; align-items:center; margin:16px 0; flex-wrap:wrap; }
+  label { color:#bdb4d4; }
+  input[type=number] { width:72px; font-size:19px; padding:8px 10px; border-radius:12px;
+             border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#f5efe4; }
+  button { border:0; border-radius:16px; padding:16px 20px; font-size:19px; font-weight:800;
+           background:#ff5d47; color:white; cursor:pointer; width:100%; }
+  button.quiet { background:rgba(255,255,255,.09); color:#f5efe4; font-weight:700; }
+  .names { display:grid; gap:10px; margin-top:18px; }
+  .names button { background:rgba(255,255,255,.08); color:#f5efe4; text-align:left; font-size:22px; }
+  #qr { background:#f5efe4; padding:18px; border-radius:20px; width:fit-content; margin:22px auto; }
+  #qr img, #qr canvas { display:block; }
+  .card { border:2px dashed rgba(255,180,84,.6); border-radius:24px; padding:36px 20px;
+          text-align:center; margin-top:22px; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .big { font-size:52px; font-weight:950; letter-spacing:-.02em; margin:10px 0; }
+  .amber { color:#ffb454; }
+  .small { font-size:15px; }
+  .centre { text-align:center; }
+  .timer { font-size:76px; font-weight:950; text-align:center; margin:18px 0; font-variant-numeric:tabular-nums; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// One file, no server, no codes to type. The QR link carries the whole game.
+const WORDS = [
+["Beach","Sand"],["Airport","Travel"],["Hospital","Care"],["Library","Quiet"],["Bakery","Warm"],
+["Cinema","Dark"],["Farm","Animals"],["School","Bells"],["Office","Desks"],["Gym","Sweat"],
+["Piano","Keys"],["Guitar","Strings"],["Bicycle","Wheels"],["Train","Tracks"],["Boat","Water"],
+["Pizza","Shared"],["Coffee","Morning"],["Chocolate","Sweet"],["Barbecue","Smoke"],["Market","Stalls"],
+["Wedding","Vows"],["Birthday","Candles"],["Camping","Tent"],["Fishing","Patience"],["Garden","Soil"],
+["Doctor","Checkup"],["Teacher","Classroom"],["Firefighter","Hose"],["Pilot","Cockpit"],["Chef","Kitchen"],
+["Dog","Loyal"],["Cat","Independent"],["Horse","Saddle"],["Penguin","Ice"],["Kangaroo","Pouch"],
+["Christmas","Lights"],["Easter","Eggs"],["Holiday","Suitcase"],["Road trip","Snacks"],["Hotel","Lobby"],
+["Phone","Battery"],["Camera","Lens"],["Laptop","Keyboard"],["Television","Remote"],["Fridge","Cold"],
+["Mountain","Summit"],["River","Current"],["Forest","Shade"],["Desert","Heat"],["Island","Ferry"],
+["Soccer","Goals"],["Tennis","Net"],["Swimming","Lanes"],["Surfing","Waves"],["Bowling","Pins"],
+["Karaoke","Microphone"],["Dancing","Rhythm"],["Painting","Brushes"],["Cooking","Recipe"],["Shopping","Trolley"],
+["Rain","Umbrella"],["Thunderstorm","Lightning"],["Snow","Gloves"],["Sunset","Colours"],["Moon","Tides"],
+["Bridge","Crossing"],["Castle","Towers"],["Lighthouse","Beam"],["Zoo","Enclosures"],["Museum","Exhibits"],
+["Breakfast","Toast"],["Picnic","Blanket"],["Restaurant","Menu"],["Bakery truck","Deliveries"],["Food truck","Queue"],
+["Grandma's house","Biscuits"],["Backyard","Hills hoist"],["Garage","Tools"],["Kitchen table","Stories"],["Couch","Cushions"]
+];
+
+const $ = id => document.getElementById(id);
+const app = $("app");
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Same seed, same deal, on every phone.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function deal(game) {
+  const r = rng(game.s);
+  const order = game.n.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const imposters = new Set(order.slice(0, Math.min(game.i, game.n.length - 1)));
+  const word = WORDS[Math.floor(r() * WORDS.length)];
+  const safe = order.filter(i => !imposters.has(i));
+  const starter = safe[Math.floor(r() * safe.length)];
+  return { imposters, word, starter };
+}
+const pack = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+
+function host() {
+  const saved = localStorage.getItem("imposter-names") || "";
+  app.innerHTML = `
+    <h1>Imposter</h1>
+    <p>Type tonight's names, one per line. Include yourself if you're playing.</p>
+    <textarea id="names" placeholder="Rom&#10;Kathy&#10;Mia&#10;Jack">${esc(saved)}</textarea>
+    <div class="row">
+      <label>Imposters <input id="count" type="number" min="1" max="6" value="1"></label>
+      <label><input id="hint" type="checkbox" checked> Give imposters a hint</label>
+    </div>
+    <button id="start">Show the QR code</button>
+    <p id="msg" class="small"></p>`;
+  $("start").onclick = () => {
+    const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
+    if (names.length < 3) { $("msg").textContent = "You need at least three names."; return; }
+    localStorage.setItem("imposter-names", names.join("\n"));
+    newGame({ n: names, i: Math.max(1, +$("count").value || 1), h: $("hint").checked ? 1 : 0 });
+  };
+}
+
+function newGame(base) {
+  const game = { ...base, s: Math.floor(Math.random() * 2**31) };
+  const link = location.origin + location.pathname + "?g=" + pack(game);
+  const d = deal(game);
+  app.innerHTML = `
+    <h2 class="centre">Scan this, tap your name</h2>
+    <div id="qr"></div>
+    <p class="centre">That's the whole join. ${esc(game.n[d.starter])} gives the first clue.</p>
+    <div class="timer hidden" id="timer">2:00</div>
+    <div class="row">
+      <button class="quiet" id="talk">Start 2-minute discussion</button>
+    </div>
+    <button id="again">New game, new QR code</button>
+    <p class="centre small"><a href="#" id="edit" style="color:#bdb4d4">Change the names</a></p>`;
+  new QRCode($("qr"), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+  $("again").onclick = () => newGame(base);
+  $("edit").onclick = e => { e.preventDefault(); host(); };
+  let tick;
+  $("talk").onclick = () => {
+    clearInterval(tick);
+    let left = 120; const el = $("timer"); el.classList.remove("hidden");
+    const show = () => el.textContent = Math.floor(left/60) + ":" + String(left%60).padStart(2,"0");
+    show();
+    tick = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(tick); el.textContent = "Vote!"; } }, 1000);
+  };
+}
+
+function player(game) {
+  app.innerHTML = `<h2>Tap your name</h2><div class="names">
+    ${game.n.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>`;
+  app.querySelectorAll("button").forEach(b => b.onclick = () => card(game, +b.dataset.i));
+}
+
+function card(game, me) {
+  const d = deal(game);
+  const imposter = d.imposters.has(me);
+  const secret = imposter
+    ? `<div class="big amber">Imposter</div><p>${game.h ? "Your hint: " + esc(d.word[1]) : "No hint. Listen hard."}</p>`
+    : `<p>The word is</p><div class="big">${esc(d.word[0])}</div>`;
+  app.innerHTML = `
+    <h2>${esc(game.n[me])}</h2>
+    <p>${esc(game.n[d.starter])} gives the first clue.</p>
+    <div class="card" id="card"><div id="face"><div class="big">?</div><p>Hold to peek. Let go and it hides.</p></div></div>
+    <p class="centre small"><a href="#" id="wrong" style="color:#bdb4d4">Not you?</a></p>`;
+  const face = $("face"), hidden = face.innerHTML;
+  const show = e => { e.preventDefault(); face.innerHTML = secret; };
+  const hide = () => face.innerHTML = hidden;
+  const c = $("card");
+  c.addEventListener("pointerdown", show);
+  ["pointerup","pointerleave","pointercancel"].forEach(t => c.addEventListener(t, hide));
+  $("wrong").onclick = e => { e.preventDefault(); player(game); };
+}
+
+const g = new URLSearchParams(location.search).get("g");
+try { g ? player(unpack(g)) : host(); }
+catch { app.innerHTML = `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`; }
+</script>
+</body>
+</html>
