@@ -90,6 +90,10 @@ function host() {
     <div class="row"><label><input id="hint" type="checkbox" checked> Give imposters a hint</label></div>
     <p style="margin:18px 0 8px">Categories</p>
     <div id="cats" class="row" style="gap:8px"></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;color:#a99fc4">Edit what's inside each category</summary>
+      <div id="edits" style="margin-top:10px"></div>
+      <button class="ghost" id="resetCats" style="margin-top:10px">Restore the original words</button>
+    </details>
     <p style="margin:18px 0 8px">Your own words <span class="small">(optional, one per line, hint after a comma)</span></p>
     <textarea id="custom" style="min-height:84px" placeholder="Biscuit, the dog&#10;The Hills hoist, backyard"></textarea>
     <button id="start">Show the QR code</button>
@@ -97,14 +101,23 @@ function host() {
   $("cats").innerHTML = Object.keys(CATEGORIES).map(c =>
     `<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="cat" value="${c}" checked> ${c}</label>`).join("");
   $("custom").value = localStorage.getItem("imposter-custom") || "";
+  const savedCats = JSON.parse(localStorage.getItem("imposter-cats") || "{}");
+  const lines = c => (savedCats[c] || CATEGORIES[c]).map(w => w.join(", ")).join("\n");
+  $("edits").innerHTML = Object.keys(CATEGORIES).map(c =>
+    `<p style="margin:12px 0 6px">${c} <span class="small">(word, hint — one per line)</span></p>
+     <textarea class="catedit" data-cat="${c}" style="min-height:110px">${lines(c)}</textarea>`).join("");
+  $("resetCats").onclick = () => { localStorage.removeItem("imposter-cats");
+    document.querySelectorAll(".catedit").forEach(t => t.value = CATEGORIES[t.dataset.cat].map(w=>w.join(", ")).join("\n")); };
+  const parse = t => t.split("\n").map(l => l.split(",").map(x => x.trim())).filter(a => a[0]).map(a => [a[0], a[1] || ""]);
   $("start").onclick = () => {
     const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
     if (names.length < 3) { $("msg").textContent = "You need at least three names."; return; }
     localStorage.setItem("imposter-names", names.join("\n"));
     localStorage.setItem("imposter-custom", $("custom").value);
-    const mine = $("custom").value.split("\n").map(l => l.split(",").map(x => x.trim()))
-      .filter(a => a[0]).map(a => [a[0], a[1] || "Family"]);
-    const chosen = [...document.querySelectorAll(".cat:checked")].flatMap(c => CATEGORIES[c.value]);
+    const edited = {}; document.querySelectorAll(".catedit").forEach(t => edited[t.dataset.cat] = parse(t.value));
+    localStorage.setItem("imposter-cats", JSON.stringify(edited));
+    const mine = parse($("custom").value).map(w => [w[0], w[1] || "Family"]);
+    const chosen = [...document.querySelectorAll(".cat:checked")].flatMap(c => edited[c.value]);
     const pool = chosen.concat(mine);
     if (!pool.length) { $("msg").textContent = "Pick at least one category, or add your own words."; return; }
     newGame({ n: names, i: Math.max(1, +$("count").value || 1), j: Math.max(0, +$("jesters").value || 0),
