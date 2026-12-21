@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Imposter</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<title>Game Night</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -17,204 +16,50 @@
       #17122b; background-attachment:fixed; }
   body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
     background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px); background-size:26px 26px; }
-  main { position:relative; max-width:660px; margin:0 auto; padding:36px 20px 56px; animation:in .45s ease both; }
+  main { position:relative; max-width:660px; margin:0 auto; padding:44px 20px 56px; animation:in .45s ease both; }
   @keyframes in { from{opacity:0; transform:translateY(10px)} }
-  h1 { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(52px,11vw,76px); font-weight:800;
+  h1 { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(56px,12vw,84px); font-weight:800;
        margin:0 0 8px; letter-spacing:-.03em; line-height:.92;
        background:linear-gradient(92deg,#f7f0e1 20%,#ffb454 55%,#ff5d47); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  h2 { font-family:"Bricolage Grotesque",sans-serif; font-size:36px; margin:0 0 14px; letter-spacing:-.02em; }
-  p { color:#c3b9dd; line-height:1.55; font-size:17px; }
-  textarea { width:100%; min-height:160px; font:inherit; font-size:19px; padding:16px; border-radius:18px; resize:vertical;
-    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#f7f0e1; backdrop-filter:blur(8px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 12px 30px rgba(0,0,0,.25); }
-  textarea:focus, input:focus { outline:2px solid #ffb454; outline-offset:1px; }
-  .row { display:flex; gap:12px; align-items:center; margin:16px 0; flex-wrap:wrap; }
-  label { color:#c3b9dd; font-size:16px; }
-  input[type=number] { width:74px; font:inherit; font-size:19px; font-weight:700; padding:9px 11px; border-radius:12px;
-    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#f7f0e1; }
-  input[type=checkbox] { accent-color:#ff5d47; width:18px; height:18px; vertical-align:-3px; }
-  button { border:0; border-radius:18px; padding:18px 22px; font:inherit; font-size:20px; font-weight:700; cursor:pointer; width:100%;
-    color:#fff7ec; background:linear-gradient(180deg,#ff7a5c,#f0442e);
-    box-shadow:0 6px 0 #a82c1c, 0 16px 34px rgba(240,68,46,.35); transition:transform .08s, box-shadow .08s; }
-  button:active { transform:translateY(5px); box-shadow:0 1px 0 #a82c1c; }
-  button.quiet, button.ghost { background:rgba(255,255,255,.09); color:#f7f0e1; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); }
-  .names { display:grid; gap:12px; margin-top:20px; }
-  .names button { text-align:left; font-size:24px; font-family:"Bricolage Grotesque",sans-serif; color:#17122b;
-    background:linear-gradient(120deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.25);
-    transform:rotate(-.6deg); }
-  .names button:nth-child(even) { transform:rotate(.6deg); background:linear-gradient(120deg,#d7fff6,#a9ecdf); }
-  .names button:active { transform:rotate(0) translateY(4px); }
-  #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:fit-content; margin:24px auto;
-    box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(255,180,84,.35); transform:rotate(-1deg); }
-  #qr img, #qr canvas { display:block; }
-  .card { border-radius:28px; padding:48px 22px; text-align:center; margin-top:24px; cursor:pointer;
-    user-select:none; -webkit-user-select:none; touch-action:none; color:#17122b;
-    background:repeating-linear-gradient(45deg,#ff5d47 0 14px,#f0442e 14px 28px);
-    box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,247,236,.7), inset 0 0 0 12px rgba(23,18,43,.15);
-    transition:transform .15s; }
-  .card:active { transform:scale(.985); }
-  .card p { color:#fff7ec; font-weight:700; }
-  .card:has(.big) { background:linear-gradient(160deg,#f7f0e1,#ffe3c2); }
-  .card:has(.big) p { color:#5b4a7a; }
-  .big { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(44px,11vw,64px); font-weight:800; letter-spacing:-.03em; margin:10px 0; color:#17122b; }
-  .big.amber, .amber { color:#d93a24; }
-  .small { font-size:14px; opacity:.8; }
-  .centre { text-align:center; }
-  .timer { font-family:"Bricolage Grotesque",sans-serif; font-size:96px; font-weight:800; text-align:center; margin:20px 0;
-    font-variant-numeric:tabular-nums; letter-spacing:-.03em; text-shadow:0 10px 40px rgba(255,93,71,.45); }
-  details { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; }
-  summary { font-weight:700; }
-  .hidden { display:none !important; }
+  p.lede { color:#c3b9dd; font-size:18px; line-height:1.55; margin:0 0 32px; }
+  a.game, div.game { display:block; text-decoration:none; border-radius:24px; padding:24px 22px; margin-bottom:16px;
+    color:#17122b; box-shadow:0 6px 0 rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.3); transition:transform .1s; }
+  a.game:active { transform:translateY(5px); box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  .coral { background:linear-gradient(120deg,#f7f0e1,#ffe3c2); transform:rotate(-.5deg); }
+  .teal  { background:linear-gradient(120deg,#d7fff6,#a9ecdf); transform:rotate(.5deg); }
+  .amber { background:linear-gradient(120deg,#fff0d6,#ffd59a); transform:rotate(-.4deg); }
+  .soon { opacity:.55; filter:saturate(.6); }
+  .name { font-family:"Bricolage Grotesque",sans-serif; font-size:34px; font-weight:800; letter-spacing:-.02em; }
+  .about { color:#5b4a7a; font-size:16px; line-height:1.5; margin-top:6px; }
+  .tag { float:right; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+         background:#17122b; color:#f7f0e1; padding:6px 11px; border-radius:999px; }
+  footer { color:#8d81ad; font-size:14px; text-align:center; margin-top:34px; }
 </style>
 </head>
 <body>
-<main id="app"></main>
-<script>
-// One file, no server, no codes to type. The QR link carries the whole game.
-const CATEGORIES = {
-"Places": [["Beach","Sand"],["Airport","Travel"],["Hospital","Care"],["Library","Quiet"],["Bakery","Warm"],["Cinema","Dark"],["Farm","Animals"],["School","Bells"],["Office","Desks"],["Gym","Sweat"],["Market","Stalls"],["Hotel","Lobby"],["Mountain","Summit"],["River","Current"],["Forest","Shade"],["Desert","Heat"],["Island","Ferry"],["Bridge","Crossing"],["Castle","Towers"],["Lighthouse","Beam"],["Zoo","Enclosures"],["Museum","Exhibits"],["Backyard","Hills hoist"],["Garage","Tools"]],
-"Food and drink": [["Pizza","Shared"],["Coffee","Morning"],["Chocolate","Sweet"],["Barbecue","Smoke"],["Breakfast","Toast"],["Picnic","Blanket"],["Restaurant","Menu"],["Food truck","Queue"],["Ice cream","Cone"],["Popcorn","Cinema"],["Birthday cake","Candles"],["Soup","Spoon"]],
-"People": [["Doctor","Checkup"],["Teacher","Classroom"],["Firefighter","Hose"],["Pilot","Cockpit"],["Chef","Kitchen"],["Postie","Letters"],["Grandma","Biscuits"],["Neighbour","Fence"],["Referee","Whistle"],["Librarian","Stamps"]],
-"Activities": [["Wedding","Vows"],["Birthday","Candles"],["Camping","Tent"],["Fishing","Patience"],["Gardening","Soil"],["Soccer","Goals"],["Tennis","Net"],["Swimming","Lanes"],["Surfing","Waves"],["Bowling","Pins"],["Karaoke","Microphone"],["Dancing","Rhythm"],["Painting","Brushes"],["Cooking","Recipe"],["Shopping","Trolley"],["Road trip","Snacks"]],
-"Things": [["Piano","Keys"],["Guitar","Strings"],["Bicycle","Wheels"],["Train","Tracks"],["Boat","Water"],["Phone","Battery"],["Camera","Lens"],["Laptop","Keyboard"],["Television","Remote"],["Fridge","Cold"],["Umbrella","Rain"],["Suitcase","Zips"],["Couch","Cushions"],["Kitchen table","Stories"]],
-"Animals and weather": [["Dog","Loyal"],["Cat","Independent"],["Horse","Saddle"],["Penguin","Ice"],["Kangaroo","Pouch"],["Rain","Puddles"],["Thunderstorm","Lightning"],["Snow","Gloves"],["Sunset","Colours"],["Moon","Tides"]],
-"Filipino family": [["Karaoke night","Microphone"],["Balikbayan box","Tape"],["Tupperware","Leftovers"],["Lumpia","Crispy"],["Lechon","Celebration"],["Tsinelas","Doorway"],["Fiesta","Tables"],["Church lunch","Shared dishes"],["Cousins","Group photo"],["Rice cooker","Always on"],["Mano po","Respect"],["Sari-sari store","Counter"]]
-};
+<main>
+  <h1>Game Night</h1>
+  <p class="lede">Pick a game. Everyone else just scans a QR code with their phone — no apps, no codes to type, no accounts.</p>
 
-const $ = id => document.getElementById(id);
-const app = $("app");
-const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  <a class="game coral" href="imposter/">
+    <span class="tag">Ready</span>
+    <div class="name">Imposter</div>
+    <div class="about">Everyone knows the word except the imposter. Give clues, watch faces, vote someone out.</div>
+  </a>
 
-// Same seed, same deal, on every phone.
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-}
-function deal(game) {
-  const r = rng(game.s);
-  const order = game.n.map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  const n = game.n.length;
-  const imposters = new Set(order.slice(0, Math.min(game.i, n - 1)));
-  const jesters = new Set(order.slice(imposters.size, imposters.size + Math.max(0, Math.min(game.j || 0, n - imposters.size - 1))));
-  const safe = order.filter(i => !imposters.has(i) && !jesters.has(i));
-  const starter = safe[Math.floor(r() * safe.length)];
-  return { imposters, jesters, word: game.w, starter };
-}
-const pack = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+  <div class="game teal soon">
+    <span class="tag">Coming</span>
+    <div class="name">Human Bingo</div>
+    <div class="about">Find someone who fits each square and take a selfie with them. Your card fills with faces.</div>
+  </div>
 
-function host() {
-  const saved = localStorage.getItem("imposter-names") || "";
-  app.innerHTML = `
-    <h1>Imposter</h1>
-    <p>Type tonight's names, one per line. Include yourself if you're playing.</p>
-    <textarea id="names" placeholder="Rom&#10;Kathy&#10;Mia&#10;Jack">${esc(saved)}</textarea>
-    <div class="row">
-      <label>Imposters <input id="count" type="number" min="1" max="6" value="1"></label>
-      <label>Jesters <input id="jesters" type="number" min="0" max="4" value="0"></label>
-      <label>Discussion <input id="mins" type="number" min="1" max="10" value="2"> min</label>
-    </div>
-    <div class="row"><label><input id="hint" type="checkbox" checked> Give imposters a hint</label></div>
-    <p style="margin:18px 0 8px">Categories</p>
-    <div id="cats" class="row" style="gap:8px"></div>
-    <details style="margin-top:14px"><summary style="cursor:pointer;color:#a99fc4">Edit what's inside each category</summary>
-      <div id="edits" style="margin-top:10px"></div>
-      <button class="ghost" id="resetCats" style="margin-top:10px">Restore the original words</button>
-    </details>
-    <p style="margin:18px 0 8px">Your own words <span class="small">(optional, one per line, hint after a comma)</span></p>
-    <textarea id="custom" style="min-height:84px" placeholder="Biscuit, the dog&#10;The Hills hoist, backyard"></textarea>
-    <button id="start">Show the QR code</button>
-    <p id="msg" class="small"></p>`;
-  $("cats").innerHTML = Object.keys(CATEGORIES).map(c =>
-    `<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="cat" value="${c}" checked> ${c}</label>`).join("");
-  $("custom").value = localStorage.getItem("imposter-custom") || "";
-  const savedCats = JSON.parse(localStorage.getItem("imposter-cats") || "{}");
-  const lines = c => (savedCats[c] || CATEGORIES[c]).map(w => w.join(", ")).join("\n");
-  $("edits").innerHTML = Object.keys(CATEGORIES).map(c =>
-    `<p style="margin:12px 0 6px">${c} <span class="small">(word, hint — one per line)</span></p>
-     <textarea class="catedit" data-cat="${c}" style="min-height:110px">${lines(c)}</textarea>`).join("");
-  $("resetCats").onclick = () => { localStorage.removeItem("imposter-cats");
-    document.querySelectorAll(".catedit").forEach(t => t.value = CATEGORIES[t.dataset.cat].map(w=>w.join(", ")).join("\n")); };
-  const parse = t => t.split("\n").map(l => l.split(",").map(x => x.trim())).filter(a => a[0]).map(a => [a[0], a[1] || ""]);
-  $("start").onclick = () => {
-    const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
-    if (names.length < 3) { $("msg").textContent = "You need at least three names."; return; }
-    localStorage.setItem("imposter-names", names.join("\n"));
-    localStorage.setItem("imposter-custom", $("custom").value);
-    const edited = {}; document.querySelectorAll(".catedit").forEach(t => edited[t.dataset.cat] = parse(t.value));
-    localStorage.setItem("imposter-cats", JSON.stringify(edited));
-    const mine = parse($("custom").value).map(w => [w[0], w[1] || "Family"]);
-    const chosen = [...document.querySelectorAll(".cat:checked")].flatMap(c => edited[c.value]);
-    const pool = chosen.concat(mine);
-    if (!pool.length) { $("msg").textContent = "Pick at least one category, or add your own words."; return; }
-    newGame({ n: names, i: Math.max(1, +$("count").value || 1), j: Math.max(0, +$("jesters").value || 0),
-              h: $("hint").checked ? 1 : 0, m: Math.max(1, +$("mins").value || 2) }, pool);
-  };
-}
+  <div class="game amber soon">
+    <span class="tag">Coming</span>
+    <div class="name">Same Same</div>
+    <div class="about">Pairs answer the same question in secret, then reveal together. Matching is harder than it sounds.</div>
+  </div>
 
-function newGame(base, pool) {
-  const game = { ...base, s: Math.floor(Math.random() * 2**31),
-                 w: pool[Math.floor(Math.random() * pool.length)] };
-  const link = location.origin + location.pathname + "?g=" + pack(game);
-  const d = deal(game);
-  app.innerHTML = `
-    <h2 class="centre">Scan this, tap your name</h2>
-    <div id="qr"></div>
-    <p class="centre">That's the whole join. ${esc(game.n[d.starter])} gives the first clue.</p>
-    <div class="timer hidden" id="timer">2:00</div>
-    <div class="row">
-      <button class="quiet" id="talk">Start the discussion timer</button>
-    </div>
-    <button id="again">New game, new QR code</button>
-    <p class="centre small"><a href="#" id="edit" style="color:#bdb4d4">Change the names</a></p>`;
-  new QRCode($("qr"), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
-  $("again").onclick = () => newGame(base, pool);
-  $("edit").onclick = e => { e.preventDefault(); host(); };
-  let tick;
-  $("talk").onclick = () => {
-    clearInterval(tick);
-    let left = (game.m || 2) * 60; const el = $("timer"); el.classList.remove("hidden");
-    const show = () => el.textContent = Math.floor(left/60) + ":" + String(left%60).padStart(2,"0");
-    show();
-    tick = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(tick); el.textContent = "Vote!"; } }, 1000);
-  };
-}
-
-function player(game) {
-  app.innerHTML = `<h2>Tap your name</h2><div class="names">
-    ${game.n.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>`;
-  app.querySelectorAll("button").forEach(b => b.onclick = () => card(game, +b.dataset.i));
-}
-
-function card(game, me) {
-  const d = deal(game);
-  const imposter = d.imposters.has(me);
-  const secret = imposter
-    ? `<div class="big amber">Imposter</div><p>${game.h ? "Your hint: " + esc(d.word[1]) : "No hint. Listen hard."}</p>`
-    : d.jesters.has(me)
-    ? `<div class="big amber">Jester</div><p>The word is ${esc(d.word[0])}. You win if the room votes you out.</p>`
-    : `<p>The word is</p><div class="big">${esc(d.word[0])}</div>`;
-  app.innerHTML = `
-    <h2>${esc(game.n[me])}</h2>
-    <p>${esc(game.n[d.starter])} gives the first clue.</p>
-    <div class="card" id="card"><div id="face"><div class="big">?</div><p>Hold to peek. Let go and it hides.</p></div></div>
-    <p class="centre small"><a href="#" id="wrong" style="color:#bdb4d4">Not you?</a></p>`;
-  const face = $("face"), hidden = face.innerHTML;
-  const show = e => { e.preventDefault(); face.innerHTML = secret; };
-  const hide = () => face.innerHTML = hidden;
-  const c = $("card");
-  c.addEventListener("pointerdown", show);
-  ["pointerup","pointerleave","pointercancel"].forEach(t => c.addEventListener(t, hide));
-  $("wrong").onclick = e => { e.preventDefault(); player(game); };
-}
-
-const g = new URLSearchParams(location.search).get("g");
-try { g ? player(unpack(g)) : host(); }
-catch { app.innerHTML = `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`; }
-</script>
+  <footer>Hosted from Rom's laptop, played on everyone's phones.</footer>
+</main>
 </body>
 </html>
