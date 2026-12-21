@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human Bingo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; color:#f7f0e1; font-family:"Space Grotesk",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -10%, rgba(255,93,71,.35), transparent 60%),
+      radial-gradient(800px 600px at -10% 30%, rgba(45,212,191,.22), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(255,180,84,.18), transparent 60%),
+      #17122b; background-attachment:fixed; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px); background-size:26px 26px; }
+  main { position:relative; max-width:660px; margin:0 auto; padding:36px 16px 56px; animation:in .45s ease both; }
+  @keyframes in { from{opacity:0; transform:translateY(10px)} }
+  h1 { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(52px,11vw,76px); font-weight:800;
+       margin:0 0 8px; letter-spacing:-.03em; line-height:.92;
+       background:linear-gradient(92deg,#f7f0e1 20%,#a9ecdf 55%,#2dd4bf); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { font-family:"Bricolage Grotesque",sans-serif; font-size:34px; margin:0 0 10px; letter-spacing:-.02em; }
+  p { color:#c3b9dd; line-height:1.55; font-size:17px; }
+  textarea, input[type=text] { width:100%; font:inherit; font-size:19px; padding:16px; border-radius:18px;
+    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#f7f0e1;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 12px 30px rgba(0,0,0,.25); }
+  textarea { min-height:150px; resize:vertical; }
+  textarea:focus, input:focus { outline:2px solid #ffb454; outline-offset:1px; }
+  .row { display:flex; gap:12px; align-items:center; margin:16px 0; flex-wrap:wrap; }
+  label { color:#c3b9dd; font-size:16px; }
+  input[type=checkbox], input[type=radio] { accent-color:#2dd4bf; width:18px; height:18px; vertical-align:-3px; }
+  button { border:0; border-radius:18px; padding:18px 22px; font:inherit; font-size:20px; font-weight:700; cursor:pointer; width:100%;
+    color:#fff7ec; background:linear-gradient(180deg,#ff7a5c,#f0442e);
+    box-shadow:0 6px 0 #a82c1c, 0 16px 34px rgba(240,68,46,.35); transition:transform .08s, box-shadow .08s; }
+  button:active { transform:translateY(5px); box-shadow:0 1px 0 #a82c1c; }
+  button.quiet { background:rgba(255,255,255,.09); color:#f7f0e1; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); }
+  .names { display:grid; gap:12px; margin-top:18px; }
+  .names button { text-align:left; font-size:24px; font-family:"Bricolage Grotesque",sans-serif; color:#17122b;
+    background:linear-gradient(120deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.25); transform:rotate(-.6deg); }
+  .names button:nth-child(even) { transform:rotate(.6deg); background:linear-gradient(120deg,#d7fff6,#a9ecdf); }
+  #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:fit-content; margin:24px auto;
+    box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(45,212,191,.35); transform:rotate(-1deg); }
+  #qr img, #qr canvas { display:block; }
+  .small { font-size:14px; opacity:.85; } .centre { text-align:center; }
+  details { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; }
+  summary { font-weight:700; cursor:pointer; color:#a99fc4; }
+  .grid { display:grid; gap:8px; margin-top:16px; }
+  .sq { position:relative; aspect-ratio:3/4; border-radius:16px; overflow:hidden; cursor:pointer; color:#17122b;
+    background:linear-gradient(160deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.3), 0 12px 24px rgba(0,0,0,.25);
+    display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; }
+  .sq:nth-child(3n) { background:linear-gradient(160deg,#d7fff6,#a9ecdf); }
+  .sq:nth-child(4n) { background:linear-gradient(160deg,#fff0d6,#ffd59a); }
+  .sq .prompt { font-size:clamp(12px,3.4vw,16px); font-weight:700; line-height:1.25; }
+  .sq img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .sq .cap { position:absolute; left:0; right:0; bottom:0; padding:14px 6px 6px; color:#fff7ec;
+    font-size:clamp(10px,2.9vw,13px); font-weight:700; line-height:1.2; text-align:center;
+    background:linear-gradient(transparent, rgba(23,18,43,.88)); }
+  .sq.line { outline:3px solid #ffb454; outline-offset:2px; }
+  .banner { border-radius:20px; padding:18px; text-align:center; margin:16px 0; color:#17122b;
+    font-family:"Bricolage Grotesque",sans-serif; font-size:30px; font-weight:800;
+    background:linear-gradient(120deg,#ffb454,#ff7a5c); box-shadow:0 18px 44px rgba(255,122,92,.4); animation:pop .4s ease both; }
+  @keyframes pop { from{transform:scale(.8) rotate(-3deg); opacity:0} }
+  .bigphoto { width:100%; border-radius:24px; box-shadow:0 24px 60px rgba(0,0,0,.45); transform:rotate(-1deg); }
+  .caption { font-family:"Bricolage Grotesque",sans-serif; font-size:28px; font-weight:800; text-align:center; margin:18px 0; letter-spacing:-.02em; }
+  .confetti { position:fixed; top:-12px; width:10px; height:16px; z-index:9; pointer-events:none; animation:fall 2.6s ease-in forwards; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.2; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<input id="cam" type="file" accept="image/*" capture="user" hidden>
+<script>
+// One file, no server. The QR carries the game; photos never leave the phone.
+const PACKS = {"know": ["Getting to know you", ["has been to Japan", "has lived in another country", "speaks two or more languages", "has ridden a horse", "can play a musical instrument", "has seen snow", "has been on a plane this year", "knows how to swim", "has broken a bone", "has a pet at home", "can whistle a tune", "has been camping", "has caught a fish", "knows all the words to a song", "has ridden a rollercoaster", "can juggle", "has grown a plant from a seed", "has been to a beach this summer", "knows how to ride a bike", "has eaten food from another country this week", "has a hobby nobody here knows about", "can name five countries in ten seconds", "has been on a boat", "has seen a kangaroo in the wild", "has written a poem or a song", "can solve a Rubik's cube", "has been to a museum this year", "knows a magic trick", "has stayed up to watch the sunrise", "has a scar with a good story", "can do a cartwheel", "has been in a school play", "knows how to sew on a button", "has read a whole book this month", "can name a constellation", "has been to the snow", "has flown a kite", "knows the words to the national anthem", "has built something out of wood", "can touch their toes", "has been to a live sports game", "knows how to make pancakes", "has a collection of something", "has been on a road trip", "can speak in a funny accent", "has seen a movie more than five times", "knows how to change a bike tyre", "has been to a farm"]], "family": ["Family", ["has a karaoke song ready to go", "knows whose cooking nobody is allowed to criticise", "brings containers to family parties on purpose", "has left a party with food for three days", "has a cousin in another country", "can name everyone's favourite dish", "has fallen asleep on the couch at a party", "knows the family stories by heart", "has been volunteered for something by their mother", "calls people tito and tita who aren't related", "has a nickname that isn't their name", "gets called by their sibling's name first", "has a relative who can fix anything", "knows who takes the group photo", "has waved at the camera for a full minute on a family call", "has eaten the last lumpia", "judges every pancit against one person's pancit", "puts rice with things rice was never meant for", "has cooked for six and somehow fed twenty", "has a family group chat on mute", "knows which silence means yes", "has been told to eat more by someone half their size", "has a lola who gives money in secret", "owns a rice cooker older than someone here", "has packed a balikbayan box", "has fought over the chocolates in a balikbayan box", "understands everything and answers in English", "has done the airport goodbye with everyone present", "knows where the good Tupperware is hidden", "has been compared to a cousin", "has a tito joke everyone's heard forty times", "is becoming their mother or father and knows it", "has ducked a flying tsinelas", "knows the tsinelas always finds you", "has strong feelings about ube", "has a hot sauce or vinegar opinion they will defend", "eats with a spoon and fork and won't apologise", "has been asked to take a photo, then twenty more", "knows everyone's birthday without checking", "has a favourite chair at family parties", "has helped set up chairs for a fiesta", "knows who always arrives late", "has been sent home with leftovers they didn't ask for"]], "class": ["Class-safe", ["has a pet", "can ride a bike", "has been to the beach this year", "likes pineapple on pizza", "can name five animals in ten seconds", "has read a book this month", "knows a joke", "has a brother or sister", "can whistle", "has been on a plane", "likes maths", "has grown a plant", "can do a cartwheel", "has seen a kangaroo", "knows how to swim", "has a favourite song they can sing", "has been camping", "can draw a good cat", "has ridden a horse", "knows a word in another language", "has helped cook a meal", "can juggle two things", "has been to a museum", "likes drawing", "has a collection", "knows all the words to a song", "has flown a kite", "can touch their toes", "has been on a boat", "knows a magic trick", "has built something they're proud of", "can name a planet and a fact about it", "has seen snow", "likes spicy food", "has been in a school play", "can solve a puzzle fast", "has a hobby outside school", "knows how to make pancakes", "has been to a farm", "can speak in a funny voice", "has a favourite book they've read twice", "knows the words to the national anthem", "has caught a ball one-handed", "can name five countries", "has helped someone this week"]], "party": ["PG party", ["has played GTA VI", "has a karaoke song they should be banned from", "knows their karaoke score and disputes it", "has danced in the kitchen this week", "has a party trick", "can name a song from the first three seconds", "has worn a costume they regret", "knows the Macarena or the Nutbush", "has won a board game and gloated", "holds a grudge over a board game", "has a drawer of cables for devices they no longer own", "has pretended to be on the phone to avoid someone", "has hidden from a visitor in their own house", "still has something they borrowed years ago", "has eaten someone else's labelled food", "has blamed a breakage on the dog", "has re-gifted something", "has sent a text they wanted back", "has replied-all by accident", "has fallen asleep at their own party", "has lost their keys on a big night", "has woken up to evidence of online shopping", "swears most when driving", "has a work voice nobody at home would recognise", "has muted themselves on a call to say what they really thought", "has a favourite snack they'll defend", "can guess the time within five minutes", "has a useless talent", "knows a dance from TikTok", "has a phone photo they can't explain", "has been to a concert this year", "knows every word of a rap", "has a strong opinion about pineapple on pizza", "has stayed up all night talking", "can do an impression of someone here", "has a nickname with a story", "has been recognised in public", "knows a card trick", "has won something by pure luck", "has a superstition they won't drop", "can name the last five movies they saw", "has a playlist for every mood", "has sung in the shower today", "knows who's going to win this game"]], "ma": ["MA — Family After Dark", ["has a karaoke song they should be banned from", "has sung My Way and lived to tell the story", "grabs the microphone before anyone offers it", "has a power ballad and a full performance to go with it", "has been applauded out of politeness", "knows their score and disputes it", "has done a duet with someone who couldn't sing either", "only sings after exactly the right amount of encouragement", "has eaten the last lumpia and denied everything", "judges every pancit against one person's pancit", "has a lola, mum or tita whose cooking nobody is allowed to criticise", "brings Tupperware to family parties on purpose", "has left a party with enough food for three days", "puts rice with things rice was never meant for", "has been told they're too thin and too full in the same meal", "eats with a spoon and fork and won't apologise", "has a hot sauce or vinegar opinion they will defend", "has cooked for six and somehow fed twenty", "has a tito joke everyone's heard forty times", "is becoming their mother or father and knows it", "got away with things the others never would have", "is the favourite and everyone knows it", "has been asked when they're getting married, having kids, or having another one", "has a family group chat on mute", "has pretended not to see a family group chat", "calls people tito and tita who aren't actually related", "has done mano po to someone who wasn't expecting it", "still gets told to eat more by someone half their size", "has packed a balikbayan box like a Tetris champion", "has received one and fought over the chocolates", "speaks Tagalog better after a drink", "understands everything and answers in English", "has a Filipino accent they can turn on and off", "has explained a tabo to an Australian", "owns a rice cooker older than some of the people here", "has a relative in every timezone", "has done the airport goodbye with the whole family present", "sends money, boxes or both, and pretends it's nothing", "has woken up fully dressed with one shoe on", "has sent a text they immediately wanted back", "has replied-all by accident", "has fallen asleep at their own party", "has danced on a table, a chair, or a bar", "has lost a phone, wallet or keys on a big night", "has woken up to evidence of online shopping", "has been cut off, moved on, or gently escorted out", "has fallen off something they shouldn't have climbed", "swears most when driving", "swears in two languages", "has sworn in front of exactly the wrong person", "has a favourite swear word and will defend it", "has muted themselves on a call to say what they really thought", "wasn't muted", "has a work voice nobody at home would recognise", "has eaten someone else's labelled food from the fridge", "has blamed a fart, a smell or a breakage on the dog", "has re-gifted something and been caught", "has pretended to be on the phone to avoid someone", "has hidden from a visitor in their own house", "still has something they borrowed years ago", "has a drawer of cables for devices they no longer own", "holds a grudge over a board game", "has been told they've gained weight before anyone said hello", "has been told they've lost weight, as a concern", "has been greeted with \"you look tired\"", "has a tita who can assess your whole year from your face", "has been fed and body-shamed in the same sentence", "has been told their outfit is \"brave\" or \"interesting\"", "has been compared to a cousin, favourably or otherwise", "has heard \"you were so pretty when you were younger\"", "has been asked if they're sick because they didn't eat enough", "has been told to eat more by the same person who mentioned the weight", "says \"it's up to you\" when it absolutely isn't", "has heard \"anak, it's your life\" and known exactly what it meant", "has been given advice that was really an instruction", "can tell from one \"sige\" whether they're in trouble", "has been volunteered for something by their mother", "has found out about a family decision after it was made", "knows which silence means yes and which means never", "has been prayed for, pointedly, in front of everyone", "compared to their successful cousin", "has had a tsinelas thrown at them", "hates ube", "wide feet, two sizes up", "has had a pet named after food", "doesn't say po enough", "says po too much", "has a cousin who's a nurse, an engineer, or both", "has been hit by a flying tsinelas with perfect aim", "knows the tsinelas always finds you", "has ducked a hanger, a broom, or a walis tambo", "pretends to like ube to keep the peace", "has strong feelings about balut", "has eaten balut and won't again", "can't find shoes that fit properly", "has a dog called something like Adobo, Mochi or Leche", "says po to the wrong people", "forgets po exactly when it matters", "has been corrected on po in front of everyone", "answers to a nickname that isn't their name", "has a nickname that's just a food or a body part", "gets called by their sibling's name first", "has been told to take up nursing, just in case", "has a relative who can fix anything with wire", "owns a barong or filipiniana for emergencies", "has fallen asleep during a family video call", "waves at the camera for a full minute on family calls", "has a lola who still tries to give them money in secret"]]};
+const $ = id => document.getElementById(id);
+const app = $("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const pack = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+const lines = t => t.split("\n").map(s=>s.trim()).filter(Boolean);
+
+function host(){
+  const savedPacks = JSON.parse(localStorage.getItem("bingo-packs")||"{}");
+  app.innerHTML = `
+    <h1>Human Bingo</h1>
+    <p>Who's here tonight? One name per line.</p>
+    <textarea id="names" placeholder="Rom&#10;Kathy&#10;Jack&#10;Craig">${esc(localStorage.getItem("bingo-names")||"")}</textarea>
+    <p style="margin:20px 0 8px">Packs</p>
+    <div id="packs" class="row" style="gap:8px"></div>
+    <div class="row"><button class="quiet" id="classsafe" style="width:auto;padding:12px 18px;font-size:16px">Class-safe only</button></div>
+    <div class="row"><label><input type="checkbox" id="unlock"> Unlock the adult pack</label>
+      <span id="mawrap"></span></div>
+    <div class="row"><span style="color:#c3b9dd">Grid</span>
+      ${[3,4,5].map(n=>`<label style="background:rgba(255,255,255,.08);padding:9px 14px;border-radius:999px"><input type="radio" name="grid" value="${n}" ${n===4?"checked":""}> ${n}×${n}</label>`).join("")}</div>
+    <details><summary>Edit what's inside each pack</summary><div id="edits"></div>
+      <button class="quiet" id="reset" style="margin-top:10px">Restore the original squares</button></details>
+    <p style="margin:18px 0 8px">Your own squares <span class="small">(optional, one per line — "has been to Japan")</span></p>
+    <textarea id="custom" style="min-height:84px" placeholder="has been to Japan&#10;has played GTA VI"></textarea>
+    <button id="start">Show the QR code</button><p id="msg" class="small"></p>`;
+  const keys = Object.keys(PACKS).filter(k=>k!=="ma");
+  $("packs").innerHTML = keys.map(k=>`<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="pk" value="${k}" ${k==="class"?"":"checked"}> ${PACKS[k][0]}</label>`).join("");
+  $("unlock").onchange = e => $("mawrap").innerHTML = e.target.checked
+    ? `<label style="background:rgba(255,93,71,.2);padding:9px 13px;border-radius:999px"><input type="checkbox" class="pk" value="ma" checked> ${PACKS.ma[0]}</label>` : "";
+  $("classsafe").onclick = () => { document.querySelectorAll(".pk").forEach(c=>c.checked = c.value==="class");
+    $("unlock").checked=false; $("mawrap").innerHTML=""; };
+  $("custom").value = localStorage.getItem("bingo-custom")||"";
+  $("edits").innerHTML = Object.keys(PACKS).map(k=>`<p style="margin:12px 0 6px">${PACKS[k][0]}</p>
+    <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea>`).join("");
+  $("reset").onclick = () => { localStorage.removeItem("bingo-packs");
+    document.querySelectorAll(".pkedit").forEach(t=>t.value=PACKS[t.dataset.k][1].join("\n")); };
+  $("start").onclick = () => {
+    const names = lines($("names").value);
+    if(names.length<2){ $("msg").textContent="Add at least two names."; return; }
+    const chosen = [...document.querySelectorAll(".pk:checked")].map(c=>c.value);
+    const custom = lines($("custom").value);
+    if(!chosen.length && !custom.length){ $("msg").textContent="Pick a pack, or add your own squares."; return; }
+    localStorage.setItem("bingo-names", names.join("\n"));
+    localStorage.setItem("bingo-custom", $("custom").value);
+    const editedAll={}, edited={};
+    document.querySelectorAll(".pkedit").forEach(t=>{ const v=lines(t.value); editedAll[t.dataset.k]=v;
+      // Only edited packs travel in the QR, so the default code stays short and easy to scan.
+      if(chosen.includes(t.dataset.k) && JSON.stringify(v)!==JSON.stringify(PACKS[t.dataset.k][1])) edited[t.dataset.k]=v; });
+    localStorage.setItem("bingo-packs", JSON.stringify(editedAll));
+    const grid = +document.querySelector('input[name=grid]:checked').value;
+    const pool = chosen.flatMap(k=>editedAll[k]).concat(custom);
+    if(pool.length < grid*grid){ $("msg").textContent=`You need at least ${grid*grid} squares for a ${grid}×${grid} card.`; return; }
+    const game = { n:names, p:chosen, g:grid, s:Math.floor(Math.random()*2**31) };
+    if(custom.length) game.c = custom;
+    if(Object.keys(edited).length) game.e = edited;
+    showQR(game);
+  };
+}
+
+function showQR(game){
+  const link = location.origin + location.pathname + "?g=" + pack(game);
+  app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2><div id="qr"></div>
+    <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Shout when you've got a line.</p>
+    <p class="centre small">Photos stay on the phone that took them.</p>
+    <button class="quiet" id="back">Back to the names and packs</button>`;
+  try { new QRCode($("qr"), { text:link, width:320, height:320, correctLevel:QRCode.CorrectLevel.M }); }
+  catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Trim the edited packs or your own squares.</p>`; }
+  $("back").onclick = host;
+}
+
+// ---- guest ----
+let G, card, state, salt, key, celebrated = {};
+function guest(game){
+  G = game;
+  salt = localStorage.getItem("bingo-salt");
+  if(!salt){ salt = String(Math.floor(Math.random()*2**31)); localStorage.setItem("bingo-salt", salt); }
+  const pool = [...new Set(game.p.flatMap(k=>(game.e&&game.e[k])||PACKS[k][1]).concat(game.c||[]))];
+  const r = rng((game.s ^ (+salt)) >>> 0), order = pool.map((_,i)=>i);
+  for(let i=order.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  card = order.slice(0, game.g*game.g).map(i=>pool[i]);
+  key = "bingo-card-" + game.s;
+  try { state = JSON.parse(localStorage.getItem(key)||"{}"); } catch { state = {}; }
+  drawCard();
+}
+const save = () => { try{ localStorage.setItem(key, JSON.stringify(state)); }catch{} };
+const caption = i => (state[i] && state[i].name ? state[i].name+" " : "") + card[i];
+
+function winLines(){
+  const n=G.g, done=i=>!!(state[i]&&state[i].photo), out=[];
+  const check=idx=>{ if(idx.every(done)) out.push(idx); };
+  for(let r=0;r<n;r++) check([...Array(n)].map((_,c)=>r*n+c));
+  for(let c=0;c<n;c++) check([...Array(n)].map((_,r)=>r*n+c));
+  check([...Array(n)].map((_,i)=>i*n+i)); check([...Array(n)].map((_,i)=>i*n+(n-1-i)));
+  return out;
+}
+function drawCard(fresh){
+  const n=G.g, wins=winLines(), inLine=new Set(wins.flat());
+  const filled = Object.values(state).filter(s=>s.photo).length, full = filled===n*n;
+  app.innerHTML = `<h2>Your card</h2>
+    <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
+    ${full?`<div class="banner">FULL CARD! Go and shout.</div>`:wins.length?`<div class="banner">BINGO! ${wins.length>1?wins.length+" lines":"A line"} — shout it out.</div>`:""}
+    <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
+    ${card.map((p,i)=> state[i]&&state[i].photo
+      ? `<div class="sq ${inLine.has(i)?"line":""}" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
+      : `<div class="sq" data-i="${i}"><div class="prompt">${esc(p)}</div></div>`).join("")}
+    </div>`;
+  app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
+    (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i, ()=>pickName(i)); });
+  if(fresh && (full && !celebrated.full || wins.length && celebrated.lines!==wins.length)){
+    celebrated = { full, lines:wins.length }; confetti();
+  }
+}
+function takePhoto(i, next){
+  const cam=$("cam"); cam.value="";
+  cam.onchange = () => { const f=cam.files[0]; if(!f) return;
+    const img=new Image();
+    img.onload = () => { const s=Math.min(1, 480/Math.max(img.width,img.height));
+      const cv=document.createElement("canvas"); cv.width=img.width*s; cv.height=img.height*s;
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(img.src);
+      state[i] = { ...(state[i]||{}), photo:cv.toDataURL("image/jpeg",.72) }; save(); next(); };
+    img.src = URL.createObjectURL(f); };
+  cam.click();
+}
+function pickName(i){
+  const names=[...G.n].sort((a,b)=>a.localeCompare(b));
+  app.innerHTML = `<h2>Who's that with you?</h2><p>“…${esc(card[i])}”</p>
+    <div class="names">${names.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:22px"><input type="text" id="other" placeholder="Someone else? Type their name"></div>
+    <button class="quiet" id="useother">Use that name</button>
+    <p class="centre small"><a href="#" id="skip" style="color:#bdb4d4">Skip the name</a></p>`;
+  const done = name => { state[i].name=name; save(); ding(); drawCard(true); };
+  app.querySelectorAll(".names button").forEach(b=>b.onclick=()=>done(b.dataset.n));
+  $("useother").onclick=()=>done($("other").value.trim());
+  $("skip").onclick=e=>{ e.preventDefault(); done(state[i].name||""); };
+}
+function openSquare(i){
+  app.innerHTML = `<img class="bigphoto" src="${state[i].photo}" alt="">
+    <div class="caption">${esc(caption(i))}</div>
+    <div class="row"><button class="quiet" id="rename">Change name</button></div>
+    <div class="row"><button class="quiet" id="retake">Retake photo</button></div>
+    <button id="close">Back to my card</button>`;
+  $("rename").onclick=()=>pickName(i);                       // photo untouched
+  $("retake").onclick=()=>takePhoto(i, ()=>openSquare(i));   // name kept
+  $("close").onclick=()=>drawCard();
+}
+function ding(){
+  try{
+    const ctx = ding.ctx || (ding.ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const scale=[261.63,293.66,329.63,392,440,523.25,587.33,659.25]; // C major pentatonic
+    const f = scale[(+salt) % scale.length], t=ctx.currentTime;
+    [f, f*2].forEach((hz,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine"; o.frequency.value=hz; g.gain.setValueAtTime(i?.06:.18,t);
+      g.gain.exponentialRampToValueAtTime(.0001,t+1.4); o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t+1.5); });
+  }catch{}
+}
+function confetti(){
+  const colours=["#ff5d47","#2dd4bf","#ffb454","#f7f0e1"];
+  for(let i=0;i<50;i++){ const d=document.createElement("div"); d.className="confetti";
+    d.style.left=Math.random()*100+"vw"; d.style.background=colours[i%4];
+    d.style.animationDelay=(Math.random()*.5)+"s"; document.body.appendChild(d);
+    setTimeout(()=>d.remove(),3400); }
+}
+const g = new URLSearchParams(location.search).get("g");
+try { g ? guest(unpack(g)) : host(); }
+catch { app.innerHTML = `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`; }
+</script>
+</body>
+</html>
