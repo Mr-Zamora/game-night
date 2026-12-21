@@ -40,24 +40,15 @@
 <main id="app"></main>
 <script>
 // One file, no server, no codes to type. The QR link carries the whole game.
-const WORDS = [
-["Beach","Sand"],["Airport","Travel"],["Hospital","Care"],["Library","Quiet"],["Bakery","Warm"],
-["Cinema","Dark"],["Farm","Animals"],["School","Bells"],["Office","Desks"],["Gym","Sweat"],
-["Piano","Keys"],["Guitar","Strings"],["Bicycle","Wheels"],["Train","Tracks"],["Boat","Water"],
-["Pizza","Shared"],["Coffee","Morning"],["Chocolate","Sweet"],["Barbecue","Smoke"],["Market","Stalls"],
-["Wedding","Vows"],["Birthday","Candles"],["Camping","Tent"],["Fishing","Patience"],["Garden","Soil"],
-["Doctor","Checkup"],["Teacher","Classroom"],["Firefighter","Hose"],["Pilot","Cockpit"],["Chef","Kitchen"],
-["Dog","Loyal"],["Cat","Independent"],["Horse","Saddle"],["Penguin","Ice"],["Kangaroo","Pouch"],
-["Christmas","Lights"],["Easter","Eggs"],["Holiday","Suitcase"],["Road trip","Snacks"],["Hotel","Lobby"],
-["Phone","Battery"],["Camera","Lens"],["Laptop","Keyboard"],["Television","Remote"],["Fridge","Cold"],
-["Mountain","Summit"],["River","Current"],["Forest","Shade"],["Desert","Heat"],["Island","Ferry"],
-["Soccer","Goals"],["Tennis","Net"],["Swimming","Lanes"],["Surfing","Waves"],["Bowling","Pins"],
-["Karaoke","Microphone"],["Dancing","Rhythm"],["Painting","Brushes"],["Cooking","Recipe"],["Shopping","Trolley"],
-["Rain","Umbrella"],["Thunderstorm","Lightning"],["Snow","Gloves"],["Sunset","Colours"],["Moon","Tides"],
-["Bridge","Crossing"],["Castle","Towers"],["Lighthouse","Beam"],["Zoo","Enclosures"],["Museum","Exhibits"],
-["Breakfast","Toast"],["Picnic","Blanket"],["Restaurant","Menu"],["Bakery truck","Deliveries"],["Food truck","Queue"],
-["Grandma's house","Biscuits"],["Backyard","Hills hoist"],["Garage","Tools"],["Kitchen table","Stories"],["Couch","Cushions"]
-];
+const CATEGORIES = {
+"Places": [["Beach","Sand"],["Airport","Travel"],["Hospital","Care"],["Library","Quiet"],["Bakery","Warm"],["Cinema","Dark"],["Farm","Animals"],["School","Bells"],["Office","Desks"],["Gym","Sweat"],["Market","Stalls"],["Hotel","Lobby"],["Mountain","Summit"],["River","Current"],["Forest","Shade"],["Desert","Heat"],["Island","Ferry"],["Bridge","Crossing"],["Castle","Towers"],["Lighthouse","Beam"],["Zoo","Enclosures"],["Museum","Exhibits"],["Backyard","Hills hoist"],["Garage","Tools"]],
+"Food and drink": [["Pizza","Shared"],["Coffee","Morning"],["Chocolate","Sweet"],["Barbecue","Smoke"],["Breakfast","Toast"],["Picnic","Blanket"],["Restaurant","Menu"],["Food truck","Queue"],["Ice cream","Cone"],["Popcorn","Cinema"],["Birthday cake","Candles"],["Soup","Spoon"]],
+"People": [["Doctor","Checkup"],["Teacher","Classroom"],["Firefighter","Hose"],["Pilot","Cockpit"],["Chef","Kitchen"],["Postie","Letters"],["Grandma","Biscuits"],["Neighbour","Fence"],["Referee","Whistle"],["Librarian","Stamps"]],
+"Activities": [["Wedding","Vows"],["Birthday","Candles"],["Camping","Tent"],["Fishing","Patience"],["Gardening","Soil"],["Soccer","Goals"],["Tennis","Net"],["Swimming","Lanes"],["Surfing","Waves"],["Bowling","Pins"],["Karaoke","Microphone"],["Dancing","Rhythm"],["Painting","Brushes"],["Cooking","Recipe"],["Shopping","Trolley"],["Road trip","Snacks"]],
+"Things": [["Piano","Keys"],["Guitar","Strings"],["Bicycle","Wheels"],["Train","Tracks"],["Boat","Water"],["Phone","Battery"],["Camera","Lens"],["Laptop","Keyboard"],["Television","Remote"],["Fridge","Cold"],["Umbrella","Rain"],["Suitcase","Zips"],["Couch","Cushions"],["Kitchen table","Stories"]],
+"Animals and weather": [["Dog","Loyal"],["Cat","Independent"],["Horse","Saddle"],["Penguin","Ice"],["Kangaroo","Pouch"],["Rain","Puddles"],["Thunderstorm","Lightning"],["Snow","Gloves"],["Sunset","Colours"],["Moon","Tides"]],
+"Filipino family": [["Karaoke night","Microphone"],["Balikbayan box","Tape"],["Tupperware","Leftovers"],["Lumpia","Crispy"],["Lechon","Celebration"],["Tsinelas","Doorway"],["Fiesta","Tables"],["Church lunch","Shared dishes"],["Cousins","Group photo"],["Rice cooker","Always on"],["Mano po","Respect"],["Sari-sari store","Counter"]]
+};
 
 const $ = id => document.getElementById(id);
 const app = $("app");
@@ -75,11 +66,12 @@ function deal(game) {
   const r = rng(game.s);
   const order = game.n.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-  const imposters = new Set(order.slice(0, Math.min(game.i, game.n.length - 1)));
-  const word = WORDS[Math.floor(r() * WORDS.length)];
-  const safe = order.filter(i => !imposters.has(i));
+  const n = game.n.length;
+  const imposters = new Set(order.slice(0, Math.min(game.i, n - 1)));
+  const jesters = new Set(order.slice(imposters.size, imposters.size + Math.max(0, Math.min(game.j || 0, n - imposters.size - 1))));
+  const safe = order.filter(i => !imposters.has(i) && !jesters.has(i));
   const starter = safe[Math.floor(r() * safe.length)];
-  return { imposters, word, starter };
+  return { imposters, jesters, word: game.w, starter };
 }
 const pack = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
@@ -92,20 +84,37 @@ function host() {
     <textarea id="names" placeholder="Rom&#10;Kathy&#10;Mia&#10;Jack">${esc(saved)}</textarea>
     <div class="row">
       <label>Imposters <input id="count" type="number" min="1" max="6" value="1"></label>
-      <label><input id="hint" type="checkbox" checked> Give imposters a hint</label>
+      <label>Jesters <input id="jesters" type="number" min="0" max="4" value="0"></label>
+      <label>Discussion <input id="mins" type="number" min="1" max="10" value="2"> min</label>
     </div>
+    <div class="row"><label><input id="hint" type="checkbox" checked> Give imposters a hint</label></div>
+    <p style="margin:18px 0 8px">Categories</p>
+    <div id="cats" class="row" style="gap:8px"></div>
+    <p style="margin:18px 0 8px">Your own words <span class="small">(optional, one per line, hint after a comma)</span></p>
+    <textarea id="custom" style="min-height:84px" placeholder="Biscuit, the dog&#10;The Hills hoist, backyard"></textarea>
     <button id="start">Show the QR code</button>
     <p id="msg" class="small"></p>`;
+  $("cats").innerHTML = Object.keys(CATEGORIES).map(c =>
+    `<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="cat" value="${c}" checked> ${c}</label>`).join("");
+  $("custom").value = localStorage.getItem("imposter-custom") || "";
   $("start").onclick = () => {
     const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
     if (names.length < 3) { $("msg").textContent = "You need at least three names."; return; }
     localStorage.setItem("imposter-names", names.join("\n"));
-    newGame({ n: names, i: Math.max(1, +$("count").value || 1), h: $("hint").checked ? 1 : 0 });
+    localStorage.setItem("imposter-custom", $("custom").value);
+    const mine = $("custom").value.split("\n").map(l => l.split(",").map(x => x.trim()))
+      .filter(a => a[0]).map(a => [a[0], a[1] || "Family"]);
+    const chosen = [...document.querySelectorAll(".cat:checked")].flatMap(c => CATEGORIES[c.value]);
+    const pool = chosen.concat(mine);
+    if (!pool.length) { $("msg").textContent = "Pick at least one category, or add your own words."; return; }
+    newGame({ n: names, i: Math.max(1, +$("count").value || 1), j: Math.max(0, +$("jesters").value || 0),
+              h: $("hint").checked ? 1 : 0, m: Math.max(1, +$("mins").value || 2) }, pool);
   };
 }
 
-function newGame(base) {
-  const game = { ...base, s: Math.floor(Math.random() * 2**31) };
+function newGame(base, pool) {
+  const game = { ...base, s: Math.floor(Math.random() * 2**31),
+                 w: pool[Math.floor(Math.random() * pool.length)] };
   const link = location.origin + location.pathname + "?g=" + pack(game);
   const d = deal(game);
   app.innerHTML = `
@@ -114,17 +123,17 @@ function newGame(base) {
     <p class="centre">That's the whole join. ${esc(game.n[d.starter])} gives the first clue.</p>
     <div class="timer hidden" id="timer">2:00</div>
     <div class="row">
-      <button class="quiet" id="talk">Start 2-minute discussion</button>
+      <button class="quiet" id="talk">Start the discussion timer</button>
     </div>
     <button id="again">New game, new QR code</button>
     <p class="centre small"><a href="#" id="edit" style="color:#bdb4d4">Change the names</a></p>`;
   new QRCode($("qr"), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
-  $("again").onclick = () => newGame(base);
+  $("again").onclick = () => newGame(base, pool);
   $("edit").onclick = e => { e.preventDefault(); host(); };
   let tick;
   $("talk").onclick = () => {
     clearInterval(tick);
-    let left = 120; const el = $("timer"); el.classList.remove("hidden");
+    let left = (game.m || 2) * 60; const el = $("timer"); el.classList.remove("hidden");
     const show = () => el.textContent = Math.floor(left/60) + ":" + String(left%60).padStart(2,"0");
     show();
     tick = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(tick); el.textContent = "Vote!"; } }, 1000);
@@ -142,6 +151,8 @@ function card(game, me) {
   const imposter = d.imposters.has(me);
   const secret = imposter
     ? `<div class="big amber">Imposter</div><p>${game.h ? "Your hint: " + esc(d.word[1]) : "No hint. Listen hard."}</p>`
+    : d.jesters.has(me)
+    ? `<div class="big amber">Jester</div><p>The word is ${esc(d.word[0])}. You win if the room votes you out.</p>`
     : `<p>The word is</p><div class="big">${esc(d.word[0])}</div>`;
   app.innerHTML = `
     <h2>${esc(game.n[me])}</h2>
