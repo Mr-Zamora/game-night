@@ -42,7 +42,7 @@
     background:linear-gradient(120deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.25); transform:rotate(-.6deg); }
   .names button:nth-child(even) { transform:rotate(.6deg); background:linear-gradient(120deg,#d7fff6,#a9ecdf); }
   #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:fit-content; margin:24px auto;
-    box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(45,212,191,.35); transform:rotate(-1deg); }
+    box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(45,212,191,.35); }
   #qr img, #qr canvas { display:block; }
   .small { font-size:14px; opacity:.85; } .centre { text-align:center; }
   details { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; }
@@ -87,7 +87,9 @@ function host(){
   const savedPacks = JSON.parse(localStorage.getItem("bingo-packs")||"{}");
   app.innerHTML = `
     <h1>Human Bingo</h1>
-    <p>Who's here tonight? One name per line.</p>
+    <p style="margin:18px 0 8px">What's this one called? <span class="small">(shows on everyone's card — rename it for the event)</span></p>
+    <input type="text" id="title" value="${esc(localStorage.getItem("bingo-title")||"Human Bingo")}">
+    <p style="margin:20px 0 8px">Who's here tonight? One name per line.</p>
     <textarea id="names" placeholder="Rom&#10;Kathy&#10;Jack&#10;Craig">${esc(localStorage.getItem("bingo-names")||"")}</textarea>
     <p style="margin:20px 0 8px">Packs</p>
     <div id="packs" class="row" style="gap:8px"></div>
@@ -118,6 +120,8 @@ function host(){
     const chosen = [...document.querySelectorAll(".pk:checked")].map(c=>c.value);
     const custom = lines($("custom").value);
     if(!chosen.length && !custom.length){ $("msg").textContent="Pick a pack, or add your own squares."; return; }
+    const title = $("title").value.trim() || "Human Bingo";
+    localStorage.setItem("bingo-title", title);
     localStorage.setItem("bingo-names", names.join("\n"));
     localStorage.setItem("bingo-custom", $("custom").value);
     const editedAll={}, edited={};
@@ -128,7 +132,7 @@ function host(){
     const grid = +document.querySelector('input[name=grid]:checked').value;
     const pool = chosen.flatMap(k=>editedAll[k]).concat(custom);
     if(pool.length < grid*grid){ $("msg").textContent=`You need at least ${grid*grid} squares for a ${grid}×${grid} card.`; return; }
-    const game = { n:names, p:chosen, g:grid, s:Math.floor(Math.random()*2**31) };
+    const game = { n:names, p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31) };
     if(custom.length) game.c = custom;
     if(Object.keys(edited).length) game.e = edited;
     showQR(game);
@@ -174,14 +178,16 @@ function winLines(){
 function drawCard(fresh){
   const n=G.g, wins=winLines(), inLine=new Set(wins.flat());
   const filled = Object.values(state).filter(s=>s.photo).length, full = filled===n*n;
-  app.innerHTML = `<h2>Your card</h2>
+  app.innerHTML = `<h2>${esc(G.t||"Human Bingo")}</h2>
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
     ${full?`<div class="banner">FULL CARD! Go and shout.</div>`:wins.length?`<div class="banner">BINGO! ${wins.length>1?wins.length+" lines":"A line"} — shout it out.</div>`:""}
     <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
     ${card.map((p,i)=> state[i]&&state[i].photo
       ? `<div class="sq ${inLine.has(i)?"line":""}" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
       : `<div class="sq" data-i="${i}"><div class="prompt">${esc(p)}</div></div>`).join("")}
-    </div>`;
+    </div>
+    <button class="quiet" id="export" style="margin-top:20px">Save my card as a picture</button>`;
+  const eb = $("export"); if(eb) eb.onclick = exportCard;
   app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
     (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i, ()=>pickName(i)); });
   if(fresh && (full && !celebrated.full || wins.length && celebrated.lines!==wins.length)){
@@ -221,6 +227,52 @@ function openSquare(i){
   $("rename").onclick=()=>pickName(i);                       // photo untouched
   $("retake").onclick=()=>takePhoto(i, ()=>openSquare(i));   // name kept
   $("close").onclick=()=>drawCard();
+}
+
+function exportCard(){
+  const n = G.g, cell = 340, photoH = 300, capH = 76, head = 120, pad = 16;
+  const W = n*cell + pad*(n+1), H = head + n*(photoH+capH) + pad*(n+1);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#17122b"; x.fillRect(0,0,W,H);
+  x.fillStyle = "#f7f0e1"; x.textAlign = "center";
+  x.font = '800 56px "Bricolage Grotesque", sans-serif';
+  x.fillText(G.t||"Human Bingo", W/2, 78);
+  const load = src => new Promise(res => { const im = new Image(); im.onload = ()=>res(im); im.onerror = ()=>res(null); im.src = src; });
+  Promise.all(card.map((_,i)=> state[i]&&state[i].photo ? load(state[i].photo) : Promise.resolve(null))).then(imgs => {
+    card.forEach((prompt,i) => {
+      const cx = pad + (i%n)*(cell+pad), cy = head + pad + Math.floor(i/n)*(photoH+capH+pad);
+      x.fillStyle = "#f7f0e1"; x.fillRect(cx, cy, cell, photoH+capH);
+      const im = imgs[i];
+      if(im){ // cover-crop into the photo area
+        const sc = Math.max(cell/im.width, photoH/im.height), w = im.width*sc, h = im.height*sc;
+        x.save(); x.beginPath(); x.rect(cx, cy, cell, photoH); x.clip();
+        x.drawImage(im, cx+(cell-w)/2, cy+(photoH-h)/2, w, h); x.restore();
+        x.fillStyle = "#17122b"; x.fillRect(cx, cy+photoH, cell, capH);
+        x.fillStyle = "#fff7ec"; x.font = '700 24px "Space Grotesk", sans-serif';
+        wrap(x, caption(i), cx+cell/2, cy+photoH+32, cell-20, 28, 2);
+      } else {
+        x.fillStyle = "#17122b"; x.font = '700 26px "Space Grotesk", sans-serif';
+        wrap(x, prompt, cx+cell/2, cy+(photoH+capH)/2-14, cell-32, 32, 4);
+      }
+    });
+    cv.toBlob(async blob => {
+      const file = new File([blob], "human-bingo.png", { type:"image/png" });
+      if(navigator.canShare && navigator.canShare({ files:[file] })){
+        try { await navigator.share({ files:[file] }); return; } catch { /* fell through to download */ }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "human-bingo.png"; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+    }, "image/png");
+  });
+}
+function wrap(x, text, cx, y, maxW, lh, maxLines){
+  const words = String(text).split(" "); let line = "", lines = [];
+  for(const w of words){ const t = line ? line+" "+w : w;
+    if(x.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t; }
+  if(line) lines.push(line);
+  lines.slice(0, maxLines).forEach((l,i)=>x.fillText(l, cx, y + i*lh));
 }
 function ding(){
   try{
