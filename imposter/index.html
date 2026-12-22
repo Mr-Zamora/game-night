@@ -165,6 +165,9 @@ function newGame(base, pool) {
     <h2 class="centre">Scan this, tap your name</h2>
     <div id="qr"></div>
     <p class="centre">That's the whole join. ${esc(game.n[d.starter])} gives the first clue.</p>
+    <div class="row">
+      <button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button>
+    </div>
     <div class="timer hidden" id="timer">2:00</div>
     <div class="row">
       <button class="quiet" id="talk">Start the discussion timer</button>
@@ -172,6 +175,7 @@ function newGame(base, pool) {
     <button id="again">New game, new QR code</button>
     <p class="centre small"><a href="#" id="edit" style="color:#bdb4d4">Change the names</a></p>`;
   new QRCode($("qr"), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+  $("metoo").onclick = () => window.open(link, "_blank");
   $("again").onclick = () => newGame(base, pool);
   $("edit").onclick = e => { e.preventDefault(); host(); };
   let tick;
