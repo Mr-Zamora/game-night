@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Same</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; color:#f7f0e1; font-family:"Space Grotesk",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -10%, rgba(255,93,71,.35), transparent 60%),
+      radial-gradient(800px 600px at -10% 30%, rgba(45,212,191,.22), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(255,180,84,.18), transparent 60%),
+      #17122b; background-attachment:fixed; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.5;
+    background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px); background-size:26px 26px; }
+  main { position:relative; max-width:660px; margin:0 auto; padding:36px 20px 56px; animation:in .45s ease both; }
+  @keyframes in { from{opacity:0; transform:translateY(10px)} }
+  h1 { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(52px,11vw,76px); font-weight:800;
+       margin:0 0 8px; letter-spacing:-.03em; line-height:.92;
+       background:linear-gradient(92deg,#f7f0e1 20%,#ffb454 55%,#ff5d47); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { font-family:"Bricolage Grotesque",sans-serif; font-size:36px; margin:0 0 14px; letter-spacing:-.02em; }
+  p { color:#bdb4d4; line-height:1.55; font-size:17px; }
+  textarea { width:100%; min-height:150px; font:inherit; font-size:19px; padding:16px; border-radius:18px; resize:vertical;
+    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#f7f0e1; backdrop-filter:blur(8px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 12px 30px rgba(0,0,0,.25); }
+  textarea:focus, input:focus { outline:2px solid #ffb454; outline-offset:1px; }
+  .row { display:flex; gap:12px; align-items:center; margin:16px 0; flex-wrap:wrap; }
+  label { color:#bdb4d4; font-size:16px; }
+  input[type=checkbox] { accent-color:#ff5d47; width:18px; height:18px; vertical-align:-3px; }
+  button { border:0; border-radius:18px; padding:18px 22px; font:inherit; font-size:20px; font-weight:700; cursor:pointer; width:100%;
+    color:#fff7ec; background:linear-gradient(180deg,#ff7a5c,#f0442e);
+    box-shadow:0 6px 0 #a82c1c, 0 16px 34px rgba(240,68,46,.35); transition:transform .08s, box-shadow .08s; }
+  button:active { transform:translateY(5px); box-shadow:0 1px 0 #a82c1c; }
+  button.quiet, button.ghost { background:rgba(255,255,255,.09); color:#f7f0e1; box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); }
+  button:disabled { opacity:.4; cursor:default; }
+  .names { display:grid; gap:12px; margin-top:18px; }
+  .names button { text-align:left; font-size:24px; font-family:"Bricolage Grotesque",sans-serif; color:#17122b;
+    background:linear-gradient(120deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.25); }
+  #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:fit-content; margin:24px auto;
+    box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(255,180,84,.35); }
+  #qr img, #qr canvas { display:block; }
+  .small { font-size:14px; opacity:.8; }
+  .centre { text-align:center; }
+  details { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; margin-top:14px; }
+  summary { font-weight:700; cursor:pointer; color:#a99fc4; }
+  .hidden { display:none !important; }
+  .coral { background:#ff5d47 !important; color:#17122b !important; }
+  .teal { background:#2dd4bf !important; color:#17122b !important; }
+  .paircard { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:14px; margin-top:14px; }
+  .paircard .vs { text-align:center; color:#a99fc4; font-weight:700; margin:8px 0; font-size:14px; letter-spacing:.15em; }
+  .paircard button { font-family:"Bricolage Grotesque",sans-serif; font-size:26px; box-shadow:0 5px 0 rgba(0,0,0,.35); }
+  .qcard { background:linear-gradient(160deg,#f7f0e1,#ffe3c2); color:#17122b; border-radius:24px; padding:28px 22px; text-align:center; margin:20px 0;
+    box-shadow:0 24px 60px rgba(0,0,0,.4); }
+  .qcard .qnum { font-size:14px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#8a6d3b; }
+  .qcard .q { font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(30px,7vw,44px); font-weight:800; line-height:1.05; letter-spacing:-.02em; margin-top:8px; }
+  .scorerow { display:flex; gap:10px; align-items:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:18px; padding:12px 14px; margin-top:10px; flex-wrap:wrap; }
+  .scorerow .who { flex:1 1 130px; font-weight:700; font-size:17px; }
+  .scorerow .who .pts { color:#ffb454; font-family:"Bricolage Grotesque",sans-serif; }
+  .scorerow button { width:auto; padding:12px 16px; font-size:16px; border-radius:14px; }
+  .scorerow button.picked-yes { background:#2dd4bf; color:#17122b; box-shadow:0 4px 0 #147d6f; }
+  .scorerow button.picked-no { background:#ff5d47; color:#17122b; box-shadow:0 4px 0 #a82c1c; }
+  .sounds { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+  .sounds button { padding:14px 8px; font-size:16px; }
+  .choice { min-height:118px; font-family:"Bricolage Grotesque",sans-serif; font-size:clamp(30px,8vw,42px); font-weight:800;
+    box-shadow:0 6px 0 rgba(0,0,0,.4), 0 16px 34px rgba(0,0,0,.3); margin-top:12px; letter-spacing:-.01em; }
+  .choice.picked { outline:5px solid #f7f0e1; outline-offset:3px; transform:scale(1.02); }
+  #hold { margin-top:22px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #reveal { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:4vw; }
+  #reveal .rname { font-family:"Bricolage Grotesque",sans-serif; font-weight:800; color:#17122b; text-align:center;
+    line-height:.98; letter-spacing:-.02em; width:94vw; }
+  .standings { font-size:19px; }
+  .standings .srow { display:flex; justify-content:space-between; gap:12px; background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; margin-top:10px; }
+  .standings .srow.first { background:linear-gradient(120deg,#ffb454,#ff7a5c); color:#17122b; font-weight:700; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// One file, no server, no codes to type. The QR link carries the whole game.
+const CATEGORIES = {
+"everyday": ["Everyday", ["Who hogs the blanket?","Who falls asleep first on the couch?","Who snoozes the alarm more?","Who takes longer to get ready?","Who is always running late?","Who loses their keys more often?","Who is the morning person?","Who is the night owl?","Who leaves the lights on?","Who does the dishes more?","Who forgets birthdays?","Who remembers everyone's birthday?","Who is tidier?","Who leaves shoes everywhere?","Who hogs the bathroom?","Who takes longer showers?","Who is first to apologise after an argument?","Who holds a grudge longer?","Who laughs at their own jokes?","Who snores louder?","Who talks in their sleep?","Who steals the covers?","Who is harder to wake up?","Who checks the locks at night?","Who would notice a spider first?","Who deals with the spider?","Who is more stubborn?","Who gives in first?","Who plans everything?","Who wings it?","Who is better with directions?","Who reads the instructions?","Who skips the instructions?","Who fixes things around the house?","Who calls someone else to fix things?","Who waters the plants?","Who kills the plants?","Who takes the bins out?","Who forgets bin night?","Who is more likely to nap on a Sunday?","Who wakes up first on weekends?","Who hogs the remote?","Who falls asleep during movies?","Who cries at movies?","Who talks through movies?","Who sings in the shower?","Who dances in the kitchen?","Who is more patient?","Who loses their phone somewhere in the house?","Who always knows where everything is?"]],
+"food": ["Food", ["Who is the better cook?","Who burns toast?","Who eats the last piece?","Who orders better at a restaurant?","Who can't handle spicy food?","Who puts hot sauce on everything?","Who eats faster?","Who goes back for seconds?","Who goes back for thirds?","Who has the bigger sweet tooth?","Who drinks more coffee?","Who can't function before coffee?","Who snacks at midnight?","Who raids the fridge at night?","Who cooks the rice?","Who makes the better breakfast?","Who follows the recipe?","Who guesses the recipe?","Who does the grocery shopping?","Who forgets the shopping list?","Who buys the snacks?","Who hides the good snacks?","Who eats the leftovers?","Who eats cold pizza happily?","Who is pickier about food?","Who will try anything once?","Who always asks for a bite of yours?","Who never shares their fries?","Who orders dessert?","Who says no dessert, then eats yours?","Who cooks too much food on purpose?","Who is in charge of the barbecue?","Who burns the barbecue?","Who makes the better cup of tea?","Who needs sauce on everything?","Who eats breakfast for dinner?","Who skips breakfast?","Who packs the picnic?","Who eats the picnic on the way?","Who knows the best takeaway place?","Who orders the same thing every time?","Who reads the whole menu?","Who decides what to order fastest?","Who wants the last lumpia?","Who peels the prawns for everyone?","Who eats with a spoon and fork?","Who could eat rice with every meal?","Who asks what's for dinner at lunchtime?"]],
+"travel": ["Travel", ["Who packs too much?","Who packs at the last minute?","Who navigates?","Who ignores the navigator?","Who needs the toilet first?","Who sleeps in the car?","Who controls the road trip music?","Who sings along loudest?","Who gets carsick?","Who drives faster?","Who complains about other drivers?","Who stops for snacks?","Who plans the itinerary?","Who books the flights?","Who forgets something at home?","Who takes the most photos?","Who is in none of the photos?","Who buys souvenirs?","Who buys the tacky souvenir?","Who talks to strangers on holiday?","Who naps on the plane?","Who can't sleep on the plane?","Who watches the most movies on the plane?","Who gets up first on holiday?","Who wants to relax on holiday?","Who wants to see everything?","Who reads the map upside down?","Who asks for directions?","Who refuses to ask for directions?","Who packs the snacks for the trip?","Who eats all the car snacks?","Who needs a coffee stop?","Who looks after the boarding passes?","Who loses their boarding pass?","Who charges everything the night before?","Who forgets their charger?","Who overpacks jumpers?","Who packs one bag for everything?","Who wants the window seat?","Who wants the aisle seat?","Who befriends the tour guide?","Who tips more?","Who haggles at markets?","Who pays full price happily?","Who comes home with the best story?","Who is already planning the next trip?"]],
+"money": ["Money", ["Who is the spender?","Who is the saver?","Who keeps every receipt?","Who loses receipts?","Who finds the bargain?","Who pays full price?","Who checks the bank account daily?","Who avoids looking at the bank account?","Who only buys on sale?","Who buys it because it's on sale?","Who keeps a budget?","Who breaks the budget?","Who pays the bills on time?","Who forgets a bill?","Who shops online more?","Who has parcels arriving every week?","Who returns things to the shop?","Who keeps things they'll never use?","Who fixes it instead of replacing it?","Who buys the extended warranty?","Who reads the fine print?","Who skips the fine print?","Who lends money and forgets about it?","Who remembers every dollar they lent?","Who shouts the first round?","Who splits the bill to the cent?","Who says keep the change?","Who has all the loyalty cards?","Who actually uses the coupons?","Who buys in bulk?","Who would win a negotiation?","Who caves in a negotiation?","Who saves for a rainy day?","Who spends on experiences?","Who spends on gadgets?","Who upgrades their phone first?","Who keeps the same phone forever?","Who does their tax return early?","Who does their tax return at midnight on the last day?","Who tips the delivery driver more?","Who checks prices on everything?","Who buys first and thinks later?"]],
+"screens": ["Screens", ["Whose phone dies first?","Who is always on their phone?","Who leaves their phone in another room?","Who Googles everything?","Who wins every argument with Google?","Who falls for clickbait?","Who reads the comments?","Who writes the comments?","Who posts the photos?","Who never posts anything?","Who has the most unread emails?","Who keeps their inbox at zero?","Who has dozens of tabs open?","Who closes every tab?","Who watches one episode, as planned?","Who says one more episode at 1am?","Who falls asleep mid-episode?","Who spoils the ending?","Who hates spoilers most?","Who rewinds because they were on their phone?","Who knows all the passwords?","Who forgets every password?","Who writes passwords down on paper?","Who updates their apps straight away?","Who ignores updates for a year?","Who has the cracked screen?","Who takes the most screenshots?","Who sends the memes?","Who replies with just haha?","Who leaves people on read?","Who answers messages instantly?","Who voice-notes instead of typing?","Who types the longest messages?","Who video-calls the whole family?","Who turns their camera off on calls?","Who plays games on their phone every day?","Who has the highest screen time?","Who is at 4 percent battery and unbothered?","Who asks the group chat everything?","Who has the group chat on mute?","Who watches videos at full volume in public?","Who always has headphones in?","Who loses their headphones?"]],
+"filipino": ["Filipino family", ["Who brings Tupperware to the party?","Who leaves with food for three days?","Who says po too much?","Who forgets po exactly when it matters?","Who would survive longest without rice?","Who needs rice with everything?","Who gets compared to the successful cousin?","Who is the favourite, and everyone knows it?","Who has a karaoke song ready to go?","Who grabs the microphone first?","Who sings My Way like they mean it?","Who knows their karaoke score by heart?","Who judges every pancit against one person's pancit?","Who eats the last lumpia?","Who brings the best dish?","Who asks for the recipe and never makes it?","Who makes the recipe better and says nothing?","Who packs a balikbayan box like a Tetris champion?","Who fights over the chocolates in the box?","Who calls people tito and tita who aren't actually related?","Who does mano po without being asked?","Who has ducked a flying tsinelas?","Who knows the tsinelas always finds you?","Who waves at the camera for a full minute on family calls?","Who falls asleep on the family video call?","Who has a relative in every timezone?","Who explains the tabo to visitors?","Who owns a rice cooker older than someone here?","Who cooks rice by the finger method?","Who can't cook rice without the finger method?","Who has strong feelings about ube?","Who pretends to like balut?","Who actually loves balut?","Who eats with their hands at home?","Who puts banana ketchup on spaghetti?","Who defends Filipino spaghetti fiercely?","Who has been volunteered for something by their mother?","Who finds out about family decisions last?","Who has a family group chat on mute?","Who runs the family group chat?","Who sends the good morning stickers?","Who replies to every message in the group chat?","Who gets told to eat more by someone half their size?","Who returns Tupperware washed and full?","Who knows everyone's favourite dish?","Who takes the group photo?","Who is never in the group photo?","Who does the airport goodbye with everyone present?","Who cries at the airport first?"]],
+"couples": ["Couples", ["Who said I love you first?","Who fell in love first?","Who steals the doona?","Who apologises first?","Who is the big spoon?","Who is the little spoon?","Who remembers the anniversary?","Who forgot an anniversary once?","Who plans date night?","Who chooses the movie on date night?","Who holds hands more?","Who is more romantic?","Who writes the card?","Who buys the flowers?","Who kills the flowers?","Who says sorry with food?","Who wins the argument, officially?","Who wins the argument, actually?","Who drives on road trips?","Who naps in the passenger seat?","Who remembers how you met best?","Who tells the how-we-met story better?","Who keeps the photos of you two?","Who takes the couple selfies?","Who deletes the couple selfies?","Who is ready first for a night out?","Who changes outfits three times?","Who compliments more?","Who notices a new haircut straight away?","Who didn't notice the new haircut?","Who hogs the hot water?","Who leaves little notes?","Who texts just to say hi?","Who calls instead of texting?","Who falls asleep mid-conversation?","Who stays up talking?","Who would plan the surprise party?","Who would accidentally ruin the surprise?","Who keeps secrets better?","Who can't keep a present secret?","Who wraps presents better?","Who buys presents at the last minute?","Who starts the kitchen dancing?","Who sings the love songs loudest?"]],
+"class": ["Class-safe", ["Who is the better speller?","Who finishes their work first?","Who asks the most questions?","Who always has a pencil?","Who borrows a pencil every day?","Who has the tidiest desk?","Who has the messiest desk?","Who remembers their homework?","Who does homework at the last minute?","Who is the fastest runner?","Who gets picked first for teams?","Who knows all their times tables?","Who is the maths whiz?","Who draws the best pictures?","Who sings loudest in music?","Who reads the most books?","Who has read the biggest book?","Who knows the most about animals?","Who knows the most about space?","Who can name every planet?","Who is the class comedian?","Who laughs at their own jokes?","Who helps the teacher most?","Who is first to line up?","Who is last to line up?","Who packs their bag the night before?","Who packs their bag in the morning rush?","Who has the coolest lunchbox?","Who swaps their lunch snacks?","Who finishes their water bottle fastest?","Who loses their hat?","Who never loses their hat?","Who can whistle?","Who can do a cartwheel?","Who does the best handstand?","Who knows a magic trick?","Who can juggle?","Who tells the best stories?","Who has the neatest handwriting?","Who writes the longest stories?","Who is the best at puzzles?","Who can solve a puzzle fastest?","Who remembers everyone's birthday?","Who is kindest to new students?","Who shares their snacks?","Who would make a great teacher one day?"]]
+};
+
+const $ = id => document.getElementById(id);
+const app = $("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLOURS = ["coral", "teal"];
+
+// Same seed, same shuffle, on every device.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const pack = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+const lines = t => t.split("\n").map(s => s.trim()).filter(Boolean);
+
+// ---------- tiny synth sounds, no audio files ----------
+let AC = null;
+const ac = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
+function tone(freq, t0, dur, type = "sine", vol = .18, slideTo = null) {
+  const x = ac(), o = x.createOscillator(), g = x.createGain(), t = x.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(x.destination); o.start(t); o.stop(t + dur + .05);
+}
+const sndDing = () => { tone(1318.5, 0, .5); tone(1568, .09, .7); };
+const sndBuzz = () => { tone(150, 0, .38, "sawtooth", .22, 110); tone(155, 0, .38, "square", .08, 115); };
+const sndSting = () => { [110, 130.8, 155.6].forEach(f => tone(f, 0, 1.1, "triangle", .22)); tone(220, 0, 1.1, "sine", .1); tone(1046, .02, .25, "sine", .05); };
+const sndTrombone = () => { [233, 220, 208].forEach((f, i) => tone(f, i * .28, .26, "sawtooth", .12)); tone(196, .84, .9, "sawtooth", .12, 175); };
+const sndApplause = () => {
+  const x = ac(), len = x.sampleRate * 1.2, buf = x.createBuffer(1, len, x.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .12 ? 1 : .25);
+  const src = x.createBufferSource(); src.buffer = buf;
+  const f = x.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1600;
+  const g = x.createGain(); g.gain.setValueAtTime(.25, x.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, x.currentTime + 1.2);
+  src.connect(f).connect(g).connect(x.destination); src.start();
+};
+
+// ---------- host setup ----------
+function host() {
+  const savedCats = JSON.parse(localStorage.getItem("ss-cats") || "{}");
+  app.innerHTML = `
+    <h1>Same Same</h1>
+    <p>Who's playing? One pair per line.</p>
+    <textarea id="pairs" placeholder="Rom + Kathy&#10;Mike + Nina&#10;Jack &amp; Craig">${esc(localStorage.getItem("ss-pairs") || "")}</textarea>
+    <p style="margin:18px 0 8px">Categories</p>
+    <div id="cats" class="row" style="gap:8px"></div>
+    <details><summary style="cursor:pointer;color:#a99fc4">Edit what's inside each category</summary>
+      <div id="edits" style="margin-top:10px"></div>
+      <button class="ghost" id="resetCats" style="margin-top:10px">Restore the original questions</button>
+    </details>
+    <p style="margin:18px 0 8px">Your own questions <span class="small">(optional, one per line)</span></p>
+    <textarea id="custom" style="min-height:84px" placeholder="Who hogs the good chair?&#10;Who would win a staring contest?"></textarea>
+    <button id="start">Show the QR code</button>
+    <p id="msg" class="small"></p>`;
+  const defaultOn = ["everyday", "food", "travel", "money", "screens", "filipino"];
+  $("cats").innerHTML = Object.keys(CATEGORIES).map(k =>
+    `<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="cat" value="${k}" ${defaultOn.includes(k) ? "checked" : ""}> ${CATEGORIES[k][0]}</label>`).join("");
+  $("custom").value = localStorage.getItem("ss-custom") || "";
+  $("edits").innerHTML = Object.keys(CATEGORIES).map(k =>
+    `<p style="margin:12px 0 6px">${CATEGORIES[k][0]} <span class="small">(one question per line)</span></p>
+     <textarea class="catedit" data-cat="${k}" style="min-height:110px">${esc((savedCats[k] || CATEGORIES[k][1]).join("\n"))}</textarea>`).join("");
+  $("resetCats").onclick = () => { localStorage.removeItem("ss-cats");
+    document.querySelectorAll(".catedit").forEach(t => t.value = CATEGORIES[t.dataset.cat][1].join("\n")); };
+  $("start").onclick = () => {
+    const pairs = [], bad = [];
+    lines($("pairs").value).forEach(l => {
+      const parts = l.split(/\s*(?:\+|&)\s*/).filter(Boolean).length > 1
+        ? l.split(/\s*(?:\+|&)\s*/) : l.split(/\s+and\s+/i);
+      const two = parts.map(s => s.trim()).filter(Boolean);
+      if (two.length === 2) pairs.push(two); else bad.push(l);
+    });
+    if (!pairs.length) { $("msg").textContent = "Add at least one pair, like Rom + Kathy."; return; }
+    if (bad.length) { $("msg").textContent = "These lines aren't pairs yet: " + bad.join(" · ") + " — separate the two names with + or &."; return; }
+    const chosen = [...document.querySelectorAll(".cat:checked")].map(c => c.value);
+    const custom = lines($("custom").value);
+    if (!chosen.length && !custom.length) { $("msg").textContent = "Pick at least one category, or add your own questions."; return; }
+    localStorage.setItem("ss-pairs", $("pairs").value);
+    localStorage.setItem("ss-custom", $("custom").value);
+    const editedAll = {}, edited = {};
+    document.querySelectorAll(".catedit").forEach(t => { const v = lines(t.value); editedAll[t.dataset.cat] = v;
+      if (chosen.includes(t.dataset.cat) && JSON.stringify(v) !== JSON.stringify(CATEGORIES[t.dataset.cat][1])) edited[t.dataset.cat] = v; });
+    localStorage.setItem("ss-cats", JSON.stringify(editedAll));
+    const game = { p: pairs, c: chosen, s: Math.floor(Math.random() * 2**31) };
+    if (custom.length) game.q = custom;
+    if (Object.keys(edited).length) game.e = edited;
+    const pool = chosen.flatMap(k => editedAll[k]).concat(custom);
+    showHost(game, pool);
+  };
+}
+
+// ---------- host game screen: QR + scoreboard + soundboard ----------
+function showHost(game, pool) {
+  const link = location.origin + location.pathname + "?g=" + pack(game);
+  const r = rng(game.s), order = pool.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const H = { round: 0, results: {} };   // results[round] = { pairIndex: true/false }
+  const played = () => Object.keys(H.results).length;
+  const score = pi => Object.values(H.results).filter(res => res[pi]).length;
+
+  app.innerHTML = `
+    <h2 class="centre">Scan this, tap your name</h2>
+    <div id="qr"></div>
+    <div class="row">
+      <button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button>
+    </div>
+    <p class="centre small"><a href="#" id="edit" style="color:#bdb4d4">Change the pairs or categories</a></p>
+    <div id="play"></div>`;
+  new QRCode($("qr"), { text: link, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+  $("metoo").onclick = () => window.open(link, "_blank");
+  $("edit").onclick = e => { e.preventDefault(); host(); };
+
+  function drawPlay() {
+    const last = H.round >= order.length - 1;
+    const res = H.results[H.round] || {};
+    $("play").innerHTML = `
+      <div class="qcard">
+        <div class="qnum">Question ${H.round + 1} of ${order.length}</div>
+        <div class="q">${esc(pool[order[H.round]])}</div>
+      </div>
+      <p class="small centre">Read it out, count them in, then tap how each pair went.</p>
+      ${game.p.map((pair, pi) => `
+        <div class="scorerow">
+          <div class="who"><span style="color:#ff5d47">${esc(pair[0])}</span> + <span style="color:#2dd4bf">${esc(pair[1])}</span>
+            <span class="pts">· ${score(pi)} matched</span></div>
+          <button class="quiet ${res[pi] === true ? "picked-yes" : ""}" data-pi="${pi}" data-v="1">Matched</button>
+          <button class="quiet ${res[pi] === false ? "picked-no" : ""}" data-pi="${pi}" data-v="0">Didn't</button>
+        </div>`).join("")}
+      <div class="sounds">
+        <button class="quiet" id="s-applause">Applause</button>
+        <button class="quiet" id="s-trombone">Sad trombone</button>
+        <button class="quiet" id="s-sting">Dramatic sting</button>
+      </div>
+      <div class="row">
+        <button class="quiet" id="prevq" ${H.round === 0 ? "disabled" : ""}>Back a question</button>
+        <button id="nextq" ${last ? "disabled" : ""}>${last ? "That was the last question" : "Next question"}</button>
+      </div>
+      <button class="quiet" id="finish">Finish — show the standings</button>`;
+    $("play").querySelectorAll(".scorerow button").forEach(b => b.onclick = () => {
+      const pi = +b.dataset.pi, v = b.dataset.v === "1";
+      (H.results[H.round] = H.results[H.round] || {})[pi] = v;
+      v ? sndDing() : sndBuzz();
+      drawPlay();
+    });
+    $("s-applause").onclick = sndApplause;
+    $("s-trombone").onclick = sndTrombone;
+    $("s-sting").onclick = sndSting;
+    $("nextq").onclick = () => { if (!last) { H.round++; drawPlay(); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+    $("prevq").onclick = () => { if (H.round > 0) { H.round--; drawPlay(); } };
+    $("finish").onclick = drawFinish;
+  }
+  function drawFinish() {
+    const rows = game.p.map((pair, pi) => ({ pair, n: score(pi) }))
+      .sort((a, b) => b.n - a.n);
+    $("play").innerHTML = `
+      <h2 class="centre" style="margin-top:26px">Standings</h2>
+      <p class="centre small">${played()} question${played() === 1 ? "" : "s"} scored.</p>
+      <div class="standings">
+      ${rows.map((r2, i) => `
+        <div class="srow ${i === 0 && r2.n > 0 ? "first" : ""}">
+          <span>${esc(r2.pair[0])} + ${esc(r2.pair[1])}</span>
+          <span>${r2.n} match${r2.n === 1 ? "" : "es"}${played() ? " · " + Math.round(r2.n / played() * 100) + "%" : ""}</span>
+        </div>`).join("")}
+      </div>
+      <div class="row"><button class="quiet" id="backplay">Back to the game</button></div>
+      <button id="newgame">New game</button>`;
+    $("backplay").onclick = drawPlay;
+    $("newgame").onclick = host;
+  }
+  drawPlay();
+}
+
+// ---------- guest ----------
+function guest(game) {
+  const meKey = "ss-me-" + game.s, stKey = "ss-state-" + game.s;
+  let me = localStorage.getItem(meKey);
+  me = me === null ? null : +me;
+  let st = { round: 1, choice: null };
+  try { st = { ...st, ...JSON.parse(localStorage.getItem(stKey) || "{}") }; } catch {}
+  const saveSt = () => localStorage.setItem(stKey, JSON.stringify(st));
+  const myPair = () => Math.floor(me / 2), mySide = () => me % 2;
+  const mate = () => myPair() * 2 + (1 - mySide());
+
+  if (me === null || !game.p[myPair()]) { pickName(); } else { drawPlay(); }
+
+  function pickName() {
+    app.innerHTML = `
+      <h2 class="centre">Who are you?</h2>
+      <p class="centre">Tap your name. Your colour is yours all night.</p>
+      ${game.p.map((pair, pi) => `
+        <div class="paircard">
+          ${pair.map((name, side) => `<button class="${COLOURS[side]}" data-pi="${pi}" data-side="${side}">${esc(name)}</button>`).join('<div class="vs">WITH</div>')}
+        </div>`).join("")}`;
+    app.querySelectorAll(".paircard button").forEach(b => b.onclick = () => {
+      me = (+b.dataset.pi) * 2 + (+b.dataset.side);
+      localStorage.setItem(meKey, me);
+      st = { round: 1, choice: null }; saveSt();
+      drawPlay();
+    });
+  }
+
+  function drawPlay() {
+    const pair = game.p[myPair()];
+    app.innerHTML = `
+      <p class="small centre" style="margin:0">Round ${st.round} · You're <b>${esc(pair[mySide()])}</b>, with ${esc(pair[1 - mySide()])}</p>
+      <h2 class="centre">Who is it?</h2>
+      <p class="centre">Tap a name. When the host counts you in, hold the big button to show everyone.</p>
+      ${pair.map((name, side) => `
+        <button class="choice ${COLOURS[side]} ${st.choice === myPair() * 2 + side ? "picked" : ""}" data-side="${side}">${esc(name)}</button>`).join("")}
+      <button id="hold" ${st.choice === null ? "disabled" : ""}>Hold to reveal</button>
+      <div class="row"><button class="quiet" id="nextq">Next question</button></div>
+      <p class="centre small"><a href="#" id="notme" style="color:#bdb4d4">Not ${esc(pair[mySide()])}? Change who I am</a></p>
+      <div id="reveal" class="hidden"><div class="rname"></div></div>`;
+    app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
+      st.choice = myPair() * 2 + (+b.dataset.side); saveSt(); drawPlay();
+    });
+    $("nextq").onclick = () => { st.round++; st.choice = null; saveSt(); drawPlay(); window.scrollTo({ top: 0 }); };
+    $("notme").onclick = e => { e.preventDefault(); localStorage.removeItem(meKey); me = null; pickName(); };
+    const hold = $("hold"), rev = $("reveal");
+    if (st.choice !== null) {
+      const chosenName = game.p[myPair()][st.choice % 2];
+      rev.style.background = st.choice % 2 === 0 ? "#ff5d47" : "#2dd4bf";
+      rev.querySelector(".rname").textContent = chosenName;
+      const show = e => { e.preventDefault(); rev.classList.remove("hidden"); fitName(rev.querySelector(".rname")); };
+      const hide = () => rev.classList.add("hidden");
+      hold.addEventListener("pointerdown", show);
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => hold.addEventListener(ev, hide));
+      window.addEventListener("pointerup", hide);
+      rev.addEventListener("pointerup", hide);
+      hold.addEventListener("contextmenu", e => e.preventDefault());
+    }
+  }
+  function fitName(el) {
+    let size = 170;
+    el.style.fontSize = size + "px";
+    while (size > 22 && (el.scrollWidth > window.innerWidth * .94 || el.scrollHeight > window.innerHeight * .92)) {
+      size *= .92; el.style.fontSize = size + "px";
+    }
+  }
+}
+
+const g = new URLSearchParams(location.search).get("g");
+if (g) { try { guest(unpack(g)); } catch { host(); } } else host();
+</script>
+</body>
+</html>
