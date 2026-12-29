@@ -303,10 +303,10 @@ function guest(game) {
     app.innerHTML = `
       <p class="small centre" style="margin:0">Round ${st.round} · You're <b>${esc(pair[mySide()])}</b>, with ${esc(pair[1 - mySide()])}</p>
       <h2 class="centre">Who is it?</h2>
-      <p class="centre">Tap a name. When the host counts you in, hold the big button to show everyone.</p>
+      <p class="centre">Tap a name. When the host counts you in, tap the big button to show everyone. Tap again to hide it.</p>
       ${pair.map((name, side) => `
         <button class="choice ${COLOURS[side]} ${st.choice === myPair() * 2 + side ? "picked" : ""}" data-side="${side}">${esc(name)}</button>`).join("")}
-      <button id="hold" ${st.choice === null ? "disabled" : ""}>Hold to reveal</button>
+      <button id="hold" ${st.choice === null ? "disabled" : ""}>Tap to reveal</button>
       <div class="row"><button class="quiet" id="nextq">Next question</button></div>
       <p class="centre small"><a href="#" id="notme" style="color:#bdb4d4">Not ${esc(pair[mySide()])}? Change who I am</a></p>
       <div id="reveal" class="hidden"><div class="rname"></div></div>`;
@@ -320,13 +320,11 @@ function guest(game) {
       const chosenName = game.p[myPair()][st.choice % 2];
       rev.style.background = st.choice % 2 === 0 ? "#ff5d47" : "#2dd4bf";
       rev.querySelector(".rname").textContent = chosenName;
-      const show = e => { e.preventDefault(); rev.classList.remove("hidden"); fitName(rev.querySelector(".rname")); };
-      const hide = () => rev.classList.add("hidden");
-      hold.addEventListener("pointerdown", show);
-      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => hold.addEventListener(ev, hide));
-      window.addEventListener("pointerup", hide);
-      rev.addEventListener("pointerup", hide);
-      hold.addEventListener("contextmenu", e => e.preventDefault());
+      // A tap toggles the reveal. Hold-and-release fought the phone: the moment the
+      // full-screen reveal covered the button, the button decided the finger had
+      // left it, and hid the name again. Tap to show, tap anywhere to hide.
+      hold.onclick = () => { rev.classList.remove("hidden"); fitName(rev.querySelector(".rname")); };
+      rev.onclick = () => rev.classList.add("hidden");
     }
   }
   function fitName(el) {
