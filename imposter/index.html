@@ -132,12 +132,12 @@ function host() {
   $("cats").innerHTML = Object.keys(CATEGORIES).map(c =>
     `<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="cat" value="${c}" checked> ${c}</label>`).join("");
   $("custom").value = localStorage.getItem("imposter-custom") || "";
-  const savedCats = JSON.parse(localStorage.getItem("imposter-cats") || "{}");
+  const savedCats = JSON.parse(localStorage.getItem("imposter-cats-v2") || "{}");
   const lines = c => (savedCats[c] || CATEGORIES[c]).map(w => w.join(", ")).join("\n");
   $("edits").innerHTML = Object.keys(CATEGORIES).map(c =>
     `<p style="margin:12px 0 6px">${c} <span class="small">(word, hint — one per line)</span></p>
      <textarea class="catedit" data-cat="${c}" style="min-height:110px">${lines(c)}</textarea>`).join("");
-  $("resetCats").onclick = () => { localStorage.removeItem("imposter-cats");
+  $("resetCats").onclick = () => { localStorage.removeItem("imposter-cats-v2");
     document.querySelectorAll(".catedit").forEach(t => t.value = CATEGORIES[t.dataset.cat].map(w=>w.join(", ")).join("\n")); };
   const parse = t => t.split("\n").map(l => l.split(",").map(x => x.trim())).filter(a => a[0]).map(a => [a[0], a[1] || ""]);
   $("start").onclick = () => {
@@ -146,7 +146,11 @@ function host() {
     localStorage.setItem("imposter-names", names.join("\n"));
     localStorage.setItem("imposter-custom", $("custom").value);
     const edited = {}; document.querySelectorAll(".catedit").forEach(t => edited[t.dataset.cat] = parse(t.value));
-    localStorage.setItem("imposter-cats", JSON.stringify(edited));
+    // Save only categories he actually changed — a saved full copy would silently
+    // override every future word-list update on this phone, the Bingo trap.
+    const changed = {}; for (const c in edited)
+      if (JSON.stringify(edited[c]) !== JSON.stringify(CATEGORIES[c])) changed[c] = edited[c];
+    localStorage.setItem("imposter-cats-v2", JSON.stringify(changed));
     const mine = parse($("custom").value).map(w => [w[0], w[1] || "Family"]);
     const chosen = [...document.querySelectorAll(".cat:checked")].flatMap(c => edited[c.value]);
     const pool = chosen.concat(mine);
