@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea Builder — Offline</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#007acc">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#1e1e1e;color:#d4d4d4;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font-family:inherit}
+#topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;background:#323233;padding:10px 12px;border-bottom:1px solid #3c3c3c}
+#fname{font-family:Consolas,Menlo,monospace;font-size:14px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fname b{color:#4ec9b0;font-weight:600}
+#menuBtn{background:#252526;color:#ccc;border:1px solid #454545;border-radius:6px;padding:8px 14px;font-size:18px;cursor:pointer}
+#main{padding:14px 12px 20px;max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:2px 0 4px}
+.sub{color:#808080;font-size:14px;margin:0 0 14px;font-family:Consolas,Menlo,monospace}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#252526;color:#d4d4d4;border:1px solid #3c3c3c;border-left:6px solid #888;border-radius:8px;padding:16px;font-size:17px;cursor:pointer;width:100%}
+.opt small{display:block;color:#969696;font-size:13px;margin-top:2px}
+.box{flex:0 0 auto;width:28px;height:28px;border-radius:7px;border:2px solid #808080;display:none;align-items:center;justify-content:center;color:#fff;font-size:17px}
+.multi .box{display:flex}
+.opt.sel .box{background:#0e639c;border-color:#0e639c}
+textarea,input[type=text]{width:100%;background:#252526;color:#d4d4d4;border:1px solid #3c3c3c;border-radius:8px;padding:14px;font-size:17px;line-height:1.5;font-family:inherit}
+textarea{min-height:110px}
+label.flabel{display:block;font-size:15px;color:#9cdcfe;margin:14px 0 6px}
+.navrow{display:flex;gap:10px;margin-top:16px}
+.navrow button{flex:1;border-radius:8px;padding:16px;font-size:17px;cursor:pointer;border:1px solid #454545;background:#252526;color:#d4d4d4}
+.navrow .next{background:#0e639c;color:#fff;border:none}
+.bigbtn{display:block;width:100%;border-radius:8px;padding:16px;font-size:17px;cursor:pointer;border:1px solid #454545;background:#252526;color:#d4d4d4;margin-top:10px;text-align:left}
+.bigbtn.primary{background:#0e639c;color:#fff;border:none;text-align:center}
+.ideaCard{background:#252526;border:1px solid #3c3c3c;border-radius:8px;padding:14px;margin-top:10px}
+.ideaCard h3{margin:0 0 4px;font-size:18px}
+.ideaCard p{margin:0 0 8px;color:#969696;font-size:14px}
+.ideaCard .row{display:flex;gap:8px;flex-wrap:wrap}
+.ideaCard .row button{flex:1;min-width:90px;border-radius:7px;padding:11px;font-size:15px;cursor:pointer;border:1px solid #454545;background:#1e1e1e;color:#d4d4d4}
+#statusbar{position:sticky;bottom:0;z-index:20;display:flex;justify-content:space-between;gap:8px;background:#007acc;color:#fff;font-size:13px;padding:8px 12px;font-family:Consolas,Menlo,monospace}
+#menuOverlay{position:fixed;inset:0;background:#1e1e1e;z-index:50;overflow:auto;padding:14px 12px 30px;display:none}
+#menuOverlay .mrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#252526;color:#d4d4d4;border:1px solid #3c3c3c;border-left:6px solid #888;border-radius:8px;padding:13px;margin-top:8px;font-size:16px;cursor:pointer}
+#menuOverlay .mrow small{margin-left:auto;color:#808080;font-family:Consolas,monospace;font-size:12px}
+.pdoc{background:#252526;border:1px solid #3c3c3c;border-radius:8px;padding:16px;font-size:16.5px;line-height:1.6;min-height:62vh}
+.pdoc h3{margin:16px 0 4px;font-size:16px}
+.pdoc h3:first-child{margin-top:0}
+.pdoc p{margin:0 0 10px;white-space:pre-wrap}
+.flag{display:block;width:100%;text-align:left;border:2px dashed #888;border-radius:8px;padding:12px 14px;margin:0 0 12px;background:#1e1e1e;color:#d4d4d4;font-size:15.5px;cursor:pointer}
+.flag small{display:block;color:#969696;font-size:13px;margin-top:2px}
+.softflag{border-style:solid;border-width:1px;border-left:6px solid #808080;color:#969696}
+#promptEdit{min-height:62vh;font-size:16.5px}
+.warn{color:#cca700;font-size:14px}
+.hidden{display:none!important}
+</style></head><body>
+<div id="topbar"><span id="fname">📄 <b>idea-builder.html</b> — offline</span><button id="menuBtn" title="Menu">☰</button></div>
+<div id="main"></div>
+<div id="statusbar"><span id="sbDetail">⚑ Detail: —</span><span id="sbScreen">Home</span><span id="sbSaved">Offline ✓ Saved</span></div>
+<div id="menuOverlay"></div>
+<script>
+"use strict";
+/* ============ DATA ============ */
+var AVOID_LANG=["Australianisms — mate, bloke, reckon, servo, ute, bowser, truckies, windcheater, “bastard” as colour, “love” as a form of address","Australian accent — any voice","Missing contractions","Impression / costume language","Selling the joke","Anything that only works if you see it","Cruel humour","Slow and subtle, with action off-page"];
+var AVOID_STORY=["Children killed, gory, bitten or turned — patch-up level only","Anything sexual anywhere near children","The narrator's family harmed or named","A love interest for the narrator","Real names, a real school, or recognisable people","A tidy “what it all meant” lessons speech","Long choreographed action scenes"];
+var GENRES=["Science fiction","Horror","Thriller / mystery","Comedy / dramedy","Drama / life story","Mix of two"];
+var SUBTYPES={
+"Science fiction":["Artificial intelligence","Time","First contact / space","Near-future tech gone wrong","Robots / automated world","Virtual world","Colony / generation ship"],
+"Horror":["Zombies & survival","Quiet dread / haunting","Supernatural","Monster / creature","Small-town folk horror","Tech horror"],
+"Thriller / mystery":["Secret identity","Missing person","Company conspiracy","Crime / investigation","Deadline race","Closed-place mystery"],
+"Comedy / dramedy":["Event / wedding chaos","Workplace chaos","Fish out of water","Odd-couple buddies","Family chaos"],
+"Drama / life story":["Retirement","Grief","Family","Friendship","Faith / community","Late coming-of-age"],
+"Mix of two":["Sci-fi + horror","Sci-fi + comedy","Horror + drama","Thriller + sci-fi","Comedy + drama","Thriller + horror"]};
+var AUTHORS=["Arthur C. Clarke","Andy Weir","Stephen King","Michael Crichton","Dan Brown","Dennis E. Taylor","H. G. Wells","Stephen Baxter","Max Brooks","Richard Matheson","Ernest Cline","Arthur Conan Doyle","Mary Shelley","George Orwell","None"];
+var BOOKS={
+"Arthur C. Clarke":["2001: A Space Odyssey","Rendezvous with Rama","Childhood's End","The City and the Stars","Time's Eye","The Light of Other Days","The Nine Billion Names of God"],
+"Andy Weir":["The Martian","Project Hail Mary"],
+"Stephen King":["The Mist","Needful Things","Cell","Under the Dome","Night Shift","Different Seasons","'Salem's Lot","The Shining","It","Misery"],
+"Michael Crichton":["Jurassic Park","Sphere","Timeline","Prey","The Andromeda Strain","Congo","The Terminal Man"],
+"Dan Brown":["Angels & Demons","The Da Vinci Code","Digital Fortress","Deception Point"],
+"Dennis E. Taylor":["We Are Legion (Bobiverse)"],
+"H. G. Wells":["The War of the Worlds","The Time Machine","The Invisible Man","The Island of Doctor Moreau"],
+"Stephen Baxter":["The Time Ships","Evolution"],
+"Max Brooks":["World War Z"],
+"Richard Matheson":["I Am Legend"],
+"Ernest Cline":["Ready Player One"],
+"Arthur Conan Doyle":["The Hound of the Baskervilles","The Adventures of Sherlock Holmes"],
+"Mary Shelley":["Frankenstein"],
+"George Orwell":["1984"]};
+var FILMS=["Her","About Time","Shaun of the Dead","World War Z","The Walking Dead (TV)","Big","Star Trek","Back to the Future","Groundhog Day","The Martian","2001: A Space Odyssey (film)","Buffy the Vampire Slayer (TV)","None"];
+var BORROW={
+"Arthur C. Clarke":"Clarke's sense of wonder and scale","Andy Weir":"Weir's show-the-working problem solving","Stephen King":"King's slow dread, people first","Michael Crichton":"Crichton's plausible tech spiralling out of control","Dan Brown":"Dan Brown's puzzles and chapter hooks","Dennis E. Taylor":"Taylor's flat, dry narrator (Bob)","Max Brooks":"Brooks' told-by-many-voices structure","Richard Matheson":"Matheson's one person, alone, enduring","H. G. Wells":"Wells' one big idea, followed honestly","Stephen Baxter":"Baxter's deep-time scale","Ernest Cline":"Cline's game / puzzle structure","Arthur Conan Doyle":"Doyle's fair-play clues","Mary Shelley":"Shelley's — the creation answers back","George Orwell":"Orwell's system that watches",
+"Her":"Her — one voice, close and intimate; love as noticing","About Time":"About Time — the extraordinary told ordinarily, family at the centre","Shaun of the Dead":"Shaun of the Dead — ordinary people, ordinary skills, routine as comedy; jokes stop when they should","World War Z":"World War Z (film) — scale and explicit survival, nothing by report","The Walking Dead (TV)":"The Walking Dead — a community holding together over time","Big":"Big — one wish, consequences played completely straight","Star Trek":"Star Trek — a declared, believable future people want to live in","Back to the Future":"Back to the Future — time rules set early and held to","Groundhog Day":"Groundhog Day — repetition as character change","The Martian":"The Martian (film) — competence under pressure, with humour","2001: A Space Odyssey (film)":"2001 (film) — silence, scale, and patience","Buffy the Vampire Slayer (TV)":"Buffy — a group, banter, and a monster that means something"};
+var OPEN="Leave open — surprise me";
+var SCREENS=[
+{id:"title",n:1,t:"Title & One-Line Idea",cat:"#d4d4d4",type:"text",prompt:"Start"},
+{id:"avoidLang",n:2,t:"Must Avoid — Language & Voice",cat:"#f44747",type:"multi",pre:AVOID_LANG,ownBan:true,prompt:"Must avoid — language and voice"},
+{id:"avoidStory",n:3,t:"Must Avoid — Story Don'ts",cat:"#f44747",type:"multi",pre:AVOID_STORY,ownBan:true,prompt:"Must avoid — story"},
+{id:"genre",n:4,t:"Big Genre",cat:"#c586c0",type:"single",options:GENRES,prompt:"Genre"},
+{id:"subtype",n:5,t:"Sub-Type",cat:"#c586c0",type:"single",dyn:"subtype",prompt:"Sub-type"},
+{id:"echoAuthor",n:6,t:"Echo — Author",cat:"#c586c0",type:"multi",cap:3,options:AUTHORS,catalog:"author",prompt:"Echo — author"},
+{id:"echoBook",n:7,t:"Echo — The Book",cat:"#c586c0",type:"multi",cap:5,dyn:"books",prompt:"Echo — book"},
+{id:"echoFilm",n:8,t:"Echo — Film / TV",cat:"#c586c0",type:"multi",cap:3,options:FILMS,catalog:"film",prompt:"Echo — film / TV"},
+{id:"echoBorrow",n:9,t:"Echo — What To Borrow",cat:"#c586c0",type:"multi",dyn:"borrow",prompt:"Echo — what to borrow"},
+{id:"world",n:10,t:"World",cat:"#4ec9b0",type:"single",options:["Present-day real world","Near future","Far future","Alternate history","A closed / isolated place","A world run by a system",OPEN],prompt:"World"},
+{id:"place",n:11,t:"Place",cat:"#4ec9b0",type:"single",options:["Big city","Small town","School / workplace","A home","An island","A ship / station","On the road","Australia (place names fine — slang still banned)","America","Somewhere invented",OPEN],prompt:"Place"},
+{id:"era",n:12,t:"Era",cat:"#4ec9b0",type:"single",options:["Today","2032","The 1980s","Earlier history","Far future","Mixed — two timelines",OPEN],prompt:"Era"},
+{id:"charWho",n:13,t:"Main Character — Who",cat:"#9cdcfe",type:"single",options:["A working man/woman in their 50s","A retiree","A young adult","A teacher","A night-shift worker","A parent / grandparent","A teenager","An AI / agent","A pair","A group of friends",OPEN],prompt:"Main character"},
+{id:"charWant",n:14,t:"Character — What They Want",cat:"#9cdcfe",type:"single",options:["A quiet life","To retire","To fix the past","To protect family","To be noticed / remembered","To start over","To get home","To do the job properly","The truth","To be left alone",OPEN],prompt:"They want"},
+{id:"charFlaw",n:15,t:"Character — Flaw / Habit",cat:"#9cdcfe",type:"single",options:["Checks on everyone, even at a cost","Can't let go","Won't ask for help","Notices everything, says nothing","Keeps secrets","Puts the job before people","Too trusting","Stubborn",OPEN],prompt:"Their flaw / habit"},
+{id:"beginning",n:16,t:"Beginning — How It Opens",cat:"#569cd6",type:"single",options:["An ordinary day that breaks","The incident first, then back","Arriving somewhere new","A found recording / logs","A message that shouldn't exist","A death or loss, then the story","First day / a countdown starts","Already in the middle of a crisis",OPEN],prompt:"Beginning"},
+{id:"structure",n:17,t:"Structure — How It's Told",cat:"#569cd6",type:"single",options:["One narrator, straight through","Logs / dated entries","Several viewpoints","Split timeline — past & future","Present story with flashbacks","Recordings / documents inside it","A countdown",OPEN],prompt:"Structure"},
+{id:"problem",n:18,t:"Core Problem — What Goes Wrong",cat:"#ce9178",type:"single",options:["Tech / a system starts acting with intent","Someone returns","A secret gets out","Time runs wrong","The dead don't stay dead","A name / message gets passed on","A machine starts noticing people","An ordinary job becomes impossible","Someone disappears",OPEN],prompt:"Core problem"},
+{id:"stakes",n:19,t:"Stakes — What It Costs",cat:"#ce9178",type:"single",options:["Family","Someone else pays the cost","Job / home","Memory / self","A whole town or community","Time runs out for good","Being believed",OPEN],prompt:"Stakes"},
+{id:"antagonist",n:20,t:"Antagonist — What's Against Them",cat:"#ce9178",type:"single",options:["A company / system","An agency / authority","A machine / AI","Nature / disease","A supernatural force","An ordinary person doing their job","Themselves","Time itself","Nobody — just the situation",OPEN],prompt:"Antagonist"},
+{id:"twist",n:21,t:"Twist",cat:"#ce9178",type:"single",options:["The narrator is…","The helper was… all along","A past / future self","The cost was transferred to someone else","What they wanted was wrong","A hidden identity","A world rule turns upside down","No twist — straight and earned",OPEN],prompt:"Twist"},
+{id:"humourType",n:22,t:"Humour — Type",cat:"#dcdcaa",type:"multi",options:["Dry deadpan","Teacher sarcasm","Dark humour","Bodily / everyday","Warm banter","Almost none"],prompt:"Humour"},
+{id:"humourAmount",n:23,t:"Humour — Amount",cat:"#dcdcaa",type:"single",options:["None — play it straight","A little, dry, throughout","Often","Comedy first, drama underneath","Jokes stop when it turns sad or frightening"],prompt:"Humour amount"},
+{id:"heart",n:24,t:"Heart — What It's Really About",cat:"#6a9955",type:"multi",options:["Grief","Family","Friendship","Starting over","Retirement","Faith","Being a parent","Being noticed","Letting go","Checking on the people you love"],prompt:"Heart"},
+{id:"endingFeel",n:25,t:"Ending — Feel",cat:"#b5cea8",type:"single",options:["Hopeful","A cheeky high","Bittersweet","Dark","Clear, comforting closure","Open but clear","Twist ending",OPEN],prompt:"Ending feel"},
+{id:"endingSpecifics",n:26,t:"Ending — Specifics",cat:"#b5cea8",type:"single",dyn:"ending",prompt:"Ending specifics"},
+{id:"narrator",n:27,t:"Narrator / Voice",cat:"#d4d4d4",type:"single",options:["A dry American man (Bob-style teller)","A warm American woman","An older, wise American","A younger American","Several voices / ensemble","First person — a character tells it","Third person — a teller above it",OPEN],prompt:"Narrator"},
+{id:"lengthRating",n:28,t:"Length & Rating",cat:"#d4d4d4",type:"double",groups:[{key:"length",label:"Length",options:["Short (~6 chapters)","Half book","Full book (~12 chapters)","Long"]},{key:"rating",label:"Rating",options:["PG","M","MA15+"]}],prompt:"Length & rating"},
+{id:"freedom",n:29,t:"Freedom for Jade",cat:"#d4d4d4",type:"single",options:["Follow this exactly","Middle — keep genre, character & ending, surprise the plot","Ingredients only — surprise me","Ingredients only — and give me 2–3 alternate versions"],prompt:"Freedom for Jade"}];
+var QUICK=["title","genre","subtype","charWho","problem","endingFeel","freedom"];
+var ENDINGS={
+"Science fiction":["The machine answers back","They switch it off and walk away","A sacrifice that saves the others","They choose to stay","The name is finally spoken"],
+"Horror":["They get home","Someone is still being checked on","A sacrifice that saves the others","They choose to stay","It isn't over — but they are safe, for now"],
+"Thriller / mystery":["The truth comes out, at a cost","A reunion","They walk away from the job / the place","The name is finally spoken"],
+"Comedy / dramedy":["The event works — barely","A reunion","A new beginning","They let go"],
+"Drama / life story":["A new beginning","A reunion","They let go","They choose to stay"],
+"Mix of two":["A new beginning","A sacrifice that saves the others","They get home","The name is finally spoken"]};
+</script>
+<script>
+"use strict";
+/* ============ STATE ============ */
+var LS_IDEAS="ib_ideas_v1",LS_CAT="ib_catalog_v1";
+var ideas=load(LS_IDEAS,[]),catalog=load(LS_CAT,{author:[],film:[]});
+var currentId=null,stepIdx=0,mode="full",previewEdit=false,curOpts=[],curGroups=[];
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function saveAll(){try{if(currentId)localStorage.setItem("ib_last",currentId);localStorage.setItem(LS_IDEAS,JSON.stringify(ideas));localStorage.setItem(LS_CAT,JSON.stringify(catalog));flashSaved()}catch(e){document.getElementById("sbSaved").textContent="⚠ Save failed — storage full?"}}
+function flashSaved(){document.getElementById("sbSaved").textContent="Offline ✓ Saved "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+function uid(){return "i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function cur(){for(var i=0;i<ideas.length;i++)if(ideas[i].id===currentId)return ideas[i];return null}
+function newIdea(m){var it={id:uid(),mode:m||"full",updated:Date.now(),picks:{},texts:{title:"",oneline:""},editedPrompt:null,doublePicks:{}};
+SCREENS.forEach(function(s){if(s.pre)it.picks[s.id]=s.pre.slice()});
+ideas.unshift(it);currentId=it.id;mode=it.mode;stepIdx=0;saveAll();renderScreen();window.scrollTo(0,0)}
+function scr(id){for(var i=0;i<SCREENS.length;i++)if(SCREENS[i].id===id)return SCREENS[i];return null}
+function flowIds(){var it=cur();if(!it)return[];if(it.mode==="quick")return QUICK.slice();return SCREENS.map(function(s){return s.id})}
+function optionsFor(s,it){var base=optionsForBase(s,it);var pk=it.picks[s.id]||[];pk.forEach(function(v){if(base.indexOf(v)<0)base.push(v)});return base}
+function optionsForBase(s,it){
+if(s.dyn==="subtype"){var g=(it.picks.genre||[])[0];return g&&SUBTYPES[g]?SUBTYPES[g]:GENRES.reduce(function(a,k){return a.concat(SUBTYPES[k])},[])}
+if(s.dyn==="books"){var out=[];(it.picks.echoAuthor||[]).forEach(function(a){if(BOOKS[a])out=out.concat(BOOKS[a])});return out}
+if(s.dyn==="borrow"){var out2=[];["echoAuthor","echoFilm","echoBook"].forEach(function(k){(it.picks[k]||[]).forEach(function(v){if(BORROW[v]&&out2.indexOf(BORROW[v])<0)out2.push(BORROW[v])})});return out2}
+if(s.dyn==="ending"){var g2=(it.picks.genre||[])[0];var base=g2&&ENDINGS[g2]?ENDINGS[g2]:["They get home","A new beginning","A reunion","A sacrifice that saves the others","They let go","They choose to stay","The name is finally spoken"];return base.concat([OPEN])}
+if(s.pre)return s.pre.slice();
+var opts=s.options?s.options.slice():[];
+if(s.catalog==="author")opts=opts.concat(catalog.author.filter(function(x){return opts.indexOf(x)<0}));
+if(s.catalog==="film")opts=opts.concat(catalog.film.filter(function(x){return opts.indexOf(x)<0}));
+return opts}
+function decided(s,it){
+if(s.type==="text")return (it.texts.oneline||"").trim().length>0;
+if(s.type==="double")return it.doublePicks&&it.doublePicks.length&&it.doublePicks.rating;
+if(s.id==="avoidLang"||s.id==="avoidStory")return true;
+var p=it.picks[s.id]||[];return p.length>0}
+function detailPct(it){var d=0;SCREENS.forEach(function(s){if(decided(s,it))d++});return Math.round(d/SCREENS.length*100)}
+function setStatus(txt){var it=cur();document.getElementById("sbDetail").textContent=it?("⚑ Detail: "+detailPct(it)+"%"):"⚑ Detail: —";document.getElementById("sbScreen").textContent=txt||""}
+/* ============ HOME ============ */
+function renderHome(){currentId=null;setStatus("Home");document.getElementById("sbDetail").textContent="⚑ Detail: —";
+var h='<h1>Your Book Ideas</h1><p class="sub">// saved on this device only — works fully offline</p>';
+h+='<button class="bigbtn primary" onclick="newIdea(\'full\')">+ New Idea — Full (29 screens)</button>';
+h+='<button class="bigbtn" onclick="newIdea(\'quick\')">+ New Idea — Quick (7 core screens)</button>';
+try{var lid=localStorage.getItem('ib_last');if(lid){for(var li=0;li<ideas.length;li++)if(ideas[li].id===lid){h+='<button class="bigbtn primary" onclick="resumeIdea(\''+lid+'\')">↗ Resume where you left off — '+esc((ideas[li].texts.title||'').trim()||'Untitled idea')+'</button>';break}}}catch(e){}
+if(!ideas.length)h+='<div class="ideaCard"><h3>No ideas yet</h3><p>Start one above. It autosaves as you go — close it any time, come back later.</p></div>';
+ideas.forEach(function(it){var title=(it.texts.title||"").trim()||"Untitled idea";var line=(it.texts.oneline||"").trim();
+h+='<div class="ideaCard"><h3>'+esc(title)+'</h3><p>'+(line?esc(line)+"<br>":"")+'Detail '+detailPct(it)+'% · '+(it.mode==="quick"?"Quick":"Full")+' · '+new Date(it.updated).toLocaleDateString()+'</p><div class="row"><button onclick="resumeIdea(\''+it.id+'\')">Resume</button><button onclick="previewIdea(\''+it.id+'\')">Preview</button><button onclick="dupIdea(\''+it.id+'\')">Duplicate</button><button onclick="delIdea(\''+it.id+'\')">Delete</button></div></div>'});
+h+='<button class="bigbtn" onclick="exportAll()">⬇ Export all ideas (.md file)</button>';
+document.getElementById("main").innerHTML=h}
+function resumeIdea(id){currentId=id;var it=cur();mode=it.mode;stepIdx=0;previewEdit=false;renderScreen()}
+function previewIdea(id){currentId=id;var it=cur();mode=it.mode;previewEdit=false;renderPreview()}
+function dupIdea(id){var src=null;ideas.forEach(function(x){if(x.id===id)src=x});if(!src)return;var c=JSON.parse(JSON.stringify(src));c.id=uid();c.updated=Date.now();c.texts.title=(c.texts.title||"Untitled")+" — variant";ideas.unshift(c);saveAll();renderHome()}
+function delIdea(id){if(!confirm("Delete this idea? This cannot be undone."))return;ideas=ideas.filter(function(x){return x.id!==id});saveAll();renderHome()}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* ============ WIZARD ============ */
+function renderScreen(){var it=cur();if(!it){renderHome();return}var ids=flowIds();if(stepIdx>=ids.length){renderPreview();return}
+var s=scr(ids[stepIdx]);setStatus("Screen "+s.n+" of 29"+(it.mode==="quick"?" · Quick":""));
+var h='<h1 style="color:'+s.cat+'">'+s.n+" · "+esc(s.t)+'</h1>';
+if(s.type==="text"){h+='<p class="sub">// type or use your keyboard mic to dictate</p>';
+h+='<label class="flabel">Working title (optional)</label><input type="text" id="fTitle" value="'+esc(it.texts.title||"")+'" oninput="updText(\'title\',this.value)">';
+h+='<label class="flabel">The one-line idea — the only field you must fill in</label><textarea id="fOne" placeholder="One line: who, where, and what goes wrong…" oninput="updText(\'oneline\',this.value)">'+esc(it.texts.oneline||"")+'</textarea>'}
+else if(s.type==="double"){h+='<p class="sub">// one pick in each group</p>';
+s.groups.forEach(function(g){h+='<label class="flabel">'+esc(g.label)+'</label><div class="opts">';
+curGroups=s.groups;g.options.forEach(function(o,oi){var sel=it.doublePicks&&it.doublePicks[g.key]===o;h+='<button class="opt dbl'+(sel?" sel":"")+'" data-gkey="'+g.key+'" data-oi="'+oi+'" style="border-left-color:'+s.cat+'"><span>'+esc(o)+'</span></button>'});
+h+='</div>'})}
+else{var opts=optionsFor(s,it);var multi=s.type==="multi";var picks=it.picks[s.id]||[];picks.forEach(function(v){if(opts.indexOf(v)<0)opts.push(v)});if(!opts.length)h+='<div class=ideaCard><h3>Nothing here yet</h3><p>Pick the screen this one depends on first (see the Menu), use Other below, or Skip this screen.</p></div>';
+h+='<p class="sub">// '+(s.pre?"pre-ticked from your standing bans — tap to untick / re-tick":(multi?("pick as many as fit"+(s.cap?" — max "+s.cap:"")):"tap one"))+'</p>';
+h+='<div class="opts'+(multi?" multi":"")+'">';
+curOpts=opts;opts.forEach(function(o,oi){var sel=picks.indexOf(o)>=0;h+='<button class="opt pk'+(sel?" sel":"")+'" data-oi="'+oi+'" style="border-left-color:'+s.cat+'"><span class="box">✓</span><span>'+esc(o)+'</span></button>'});
+h+='</div>';
+h+='<label class="flabel">Other — your own option (type or dictate)</label><input type="text" id="otherTxt" placeholder="Your own…"><button class="bigbtn" onclick="addOther(\''+s.id+'\')">+ Add as my pick'+(s.catalog?" — and keep it in my list permanently":"")+'</button>';
+if(s.ownBan){h+='<label class="flabel">Add your own ban for this book</label><input type="text" id="ownBanTxt" placeholder="Ban this too…"><button class="bigbtn" onclick="addOwnBan(\''+s.id+'\')">+ Add ban</button>'}}
+h+='<div class="navrow"><button onclick="goBack()">← Back</button>'+(stepIdx>0?'<button onclick="skipScreen()">Skip</button>':"")+'<button class="next" onclick="goNext()">'+(stepIdx===ids.length-1?"Preview →":"Next →")+'</button></div>';
+if(it.mode==="quick")h+='<button class="bigbtn" onclick="promoteFull()">↗ Switch to Full — add the other screens (nothing lost)</button>';
+document.getElementById("main").innerHTML=h;setStatus("Screen "+s.n+" of 29"+(it.mode==="quick"?" · Quick":""));
+Array.prototype.forEach.call(document.querySelectorAll(".opt.pk"),function(b){b.addEventListener("click",function(){pickByIndex(s.id,parseInt(b.getAttribute("data-oi"),10),b)})});
+Array.prototype.forEach.call(document.querySelectorAll(".opt.dbl"),function(b){b.addEventListener("click",function(){var gk=b.getAttribute("data-gkey");var gv=null;curGroups.forEach(function(g){if(g.key===gk)gv=g.options[parseInt(b.getAttribute("data-oi"),10)]});if(gv!==null){pickDouble(gk,gv);Array.prototype.forEach.call(document.querySelectorAll(".opt.dbl"),function(x){if(x.getAttribute("data-gkey")===gk)x.classList.remove("sel")});b.classList.add("sel")}})})}
+function pickByIndex(sid,oi,btn){var it=cur();if(!it)return;var s=scr(sid);var val=curOpts[oi];if(val===undefined)return;var p=it.picks[sid]||[];
+if(s.type==="single"){it.picks[sid]=[val];Array.prototype.forEach.call(document.querySelectorAll(".opt.pk"),function(x){x.classList.remove("sel")});if(btn)btn.classList.add("sel")}
+else{var i=p.indexOf(val);if(i>=0){p.splice(i,1);if(btn)btn.classList.remove("sel")}else{if(s.cap&&p.length>=s.cap){alert("Max "+s.cap+" on this screen — untick one first.");return}p.push(val);if(btn)btn.classList.add("sel")}it.picks[sid]=p}
+clearDeps(sid);it.updated=Date.now();saveAll();setStatus("Screen "+s.n+" of 29"+(it.mode==="quick"?" · Quick":""))}
+function clearDeps(sid){var it=cur();if(!it)return;if(sid==="genre"){delete it.picks.subtype;delete it.picks.endingSpecifics}if(sid==="echoAuthor"){delete it.picks.echoBook;delete it.picks.echoBorrow}if(sid==="echoBook"||sid==="echoFilm"){delete it.picks.echoBorrow}}
+function updText(k,v){var it=cur();it.texts[k]=v;it.updated=Date.now();saveAll();setStatus("Screen 1 of 29")}
+function pick(sid,val){var it=cur();var s=scr(sid);var p=it.picks[sid]||[];
+if(s.type==="single"){it.picks[sid]=[val]}
+else{var i=p.indexOf(val);if(i>=0)p.splice(i,1);else{if(s.cap&&p.length>=s.cap){alert("Max "+s.cap+" on this screen — untick one first.");return}p.push(val)}it.picks[sid]=p}
+it.updated=Date.now();saveAll();renderScreen()}
+function pickDouble(key,val){var it=cur();it.doublePicks=it.doublePicks||{};it.doublePicks[key]=val;it.updated=Date.now();saveAll()}
+function addOther(sid){var v=(document.getElementById("otherTxt").value||"").trim();if(!v)return;var it=cur();var s=scr(sid);
+if(s.catalog==="author"&&catalog.author.indexOf(v)<0){catalog.author.push(v)}
+if(s.catalog==="film"&&catalog.film.indexOf(v)<0){catalog.film.push(v)}
+var p=it.picks[sid]||[];if(s.type==="single")it.picks[sid]=[v];else if(p.indexOf(v)<0){if(s.cap&&p.length>=s.cap){alert("Max "+s.cap+" — untick one first.");saveAll();return}p.push(v);it.picks[sid]=p}
+it.updated=Date.now();saveAll();renderScreen()}
+function addOwnBan(sid){var v=(document.getElementById("ownBanTxt").value||"").trim();if(!v)return;var it=cur();var p=it.picks[sid]||[];if(p.indexOf(v)<0)p.push(v);it.picks[sid]=p;it.updated=Date.now();saveAll();renderScreen()}
+function goNext(){stepIdx++;var it=cur();if(stepIdx>=flowIds().length){renderPreview()}else{renderScreen()}window.scrollTo(0,0)}
+function goBack(){if(stepIdx<=0){renderHome()}else{stepIdx--;renderScreen()}window.scrollTo(0,0)}
+function skipScreen(){goNext()}
+function promoteFull(){var it=cur();it.mode="full";mode="full";stepIdx=0;saveAll();renderScreen()}
+/* ============ PROMPT ============ */
+function promptSections(it){var secs=[];function add(sid,label,body){secs.push({sid:sid,label:label,body:body||null})}
+add("title","Start",((it.texts.title||"").trim()?("Working title: "+it.texts.title.trim()+"\n"):"")+"Jade, build me an audiobook from this idea."+((it.texts.oneline||"").trim()?("\n\nThe idea: "+it.texts.oneline.trim()):""));
+["avoidLang","avoidStory"].forEach(function(sid){var s=scr(sid);var p=it.picks[sid]||[];var all=s.pre;var banned=p.filter(function(x){return all.indexOf(x)>=0});var extra=p.filter(function(x){return all.indexOf(x)<0});var allowed=all.filter(function(x){return p.indexOf(x)<0});
+var body="";if(banned.length)body+="Banned: "+banned.join("; ")+".";if(extra.length)body+=(body?"\n":"")+"Also banned for this book: "+extra.join("; ")+".";if(allowed.length)body+=(body?"\n":"")+"Allowed in THIS book only (standing ban lifted): "+allowed.join("; ")+".";add(sid,s.prompt,body||null)});
+var order=["genre","subtype","echoAuthor","echoBook","echoFilm","echoBorrow","world","place","era","charWho","charWant","charFlaw","beginning","structure","problem","stakes","antagonist","twist","humourType","humourAmount","heart","endingFeel","endingSpecifics","narrator"];
+order.forEach(function(sid){var s=scr(sid);var p=(it.picks[sid]||[]).slice();
+if(sid==="echoBorrow"&&p.length){secs.push({sid:sid,label:s.prompt,body:p.join("; ")+".\nEcho the method / feel only — never its lines, characters or scenes."});return}
+if(p.length===1&&p[0]===OPEN){secs.push({sid:sid,label:s.prompt,body:null,open:true});return}
+secs.push({sid:sid,label:s.prompt,body:p.length?(p.join("; ")+"."):null})});
+var lr=it.doublePicks||{};secs.push({sid:"lengthRating",label:"Length & rating",body:(lr.length||lr.rating)?(((lr.length||"")+(lr.length&&lr.rating?", ":"")+(lr.rating||""))+"."):null});
+var f=(it.picks.freedom||[]);secs.push({sid:"freedom",label:"Freedom for Jade",body:f.length?(f.join("; ")+"."):null});
+return secs}
+function plainPrompt(it,keepFlags){var secs=promptSections(it);var out=[];
+secs.forEach(function(x){if(x.body)out.push(x.label+": "+x.body);else if(x.open)out.push(x.label+": [left open on purpose — surprise me]");else if(keepFlags)out.push("⚑ "+x.label+": [not decided yet]")});
+return out.join("\n\n")}
+function renderPreview(){var it=cur();if(!it){renderHome();return}setStatus("Preview");
+if(previewEdit){var txt=it.editedPrompt||plainPrompt(it,false);
+document.getElementById("main").innerHTML='<h1 style="color:#9cdcfe">Preview — Edit Prompt</h1><p class="sub">// editing the text directly — your screens stay as they were</p><p class="warn">⚠ If you later re-generate from the screens, this edit is replaced. The app will warn you first.</p><textarea id="promptEdit">'+esc(txt)+'</textarea><div class="navrow"><button onclick="cancelEdit()">← Back to Preview</button><button class="next" onclick="saveEdit()">Save edited prompt ✓</button></div>';return}
+var secs=promptSections(it);var h='<h1 style="color:#9cdcfe">Preview — '+(esc((it.texts.title||"").trim()||"Untitled idea"))+'</h1><p class="sub">// detail '+detailPct(it)+'% — flags sit exactly where detail is missing. Tap a flag to go to its screen.</p><div class="pdoc">';
+secs.forEach(function(x){h+='<h3 style="color:'+(scr(x.sid)?scr(x.sid).cat:"#d4d4d4")+'">'+esc(x.label)+'</h3>';
+if(x.body)h+='<p>'+esc(x.body)+'</p>';
+else if(x.open)h+='<button class="flag softflag" onclick="jumpTo(\''+x.sid+'\')">[left open on purpose — surprise me]<small>Tap to change it →</small></button>';
+else h+='<button class="flag" style="border-color:'+(scr(x.sid)?scr(x.sid).cat:"#888")+'" onclick="jumpTo(\''+x.sid+'\')">⚑ <b>Not decided yet</b><small>Tap to go to this screen →</small></button>'});
+h+='</div>';
+if(it.editedPrompt&&it.editedAt&&it.updated>it.editedAt)h+='<p class="warn">⚠ You changed the screens after hand-editing this prompt. Copy / Export still use the edited text, which may now be out of date.</p><div class="navrow"><button onclick="discardEdit()">Discard edit — use the screens instead</button></div>';else if(it.editedPrompt)h+='<p class="warn">⚠ This idea has a hand-edited prompt saved. Copy / Export will use the edited text, not the screens above.</p>';
+h+='<div class="navrow"><button onclick="startEdit()">✎ Edit text</button><button onclick="copyPrompt()">Copy prompt</button></div>';
+h+='<div class="navrow"><button onclick="exportOne()">⬇ Save prompt as file</button><button class="next" onclick="finishIdea()">Save idea ✓ — back to list</button></div>';
+document.getElementById("main").innerHTML=h;window.scrollTo(0,0)}
+function jumpTo(sid){var it=cur();if(it.mode==="quick"&&QUICK.indexOf(sid)<0){it.mode="full";mode="full"}var ids=flowIds();var i=ids.indexOf(sid);if(i>=0){stepIdx=i;previewEdit=false;renderScreen();window.scrollTo(0,0)}}
+function startEdit(){previewEdit=true;renderPreview();window.scrollTo(0,0)}
+function cancelEdit(){previewEdit=false;renderPreview()}
+function saveEdit(){var it=cur();it.editedPrompt=document.getElementById("promptEdit").value;it.editedAt=Date.now();it.updated=Date.now();saveAll();previewEdit=false;renderPreview()}
+function discardEdit(){var it=cur();it.editedPrompt=null;it.editedAt=null;it.updated=Date.now();saveAll();renderPreview()}
+function finalText(it){return it.editedPrompt||plainPrompt(it,false)}
+function copyPrompt(){var it=cur();var t=finalText(it);
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){alert("Copied — ready to paste to Jade.")},function(){fallbackCopy(t)})}else fallbackCopy(t)}
+function fallbackCopy(t){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");alert("Copied — ready to paste to Jade.")}catch(e){alert("Copy failed — use Edit text, select all, and copy manually.")}document.body.removeChild(ta)}
+function download(name,text){var b=new Blob([text],{type:"text/plain;charset=utf-8"});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},2000)}
+function slug(t){return (t||"untitled-idea").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"untitled-idea"}
+function exportOne(){var it=cur();download(slug(it.texts.title)+".prompt.txt",finalText(it))}
+function exportAll(){if(!ideas.length){alert("No ideas yet.");return}var out="# Book Ideas — exported "+new Date().toLocaleString()+"\n";ideas.forEach(function(it){out+="\n\n---\n\n## "+((it.texts.title||"").trim()||"Untitled idea")+"  (detail "+detailPct(it)+"%)\n\n"+finalText(it)});download("book-ideas.md",out)}
+function finishIdea(){var it=cur();it.updated=Date.now();saveAll();renderHome();window.scrollTo(0,0)}
+/* ============ MENU ============ */
+var menuOpen=false;
+function renderMenu(){var ov=document.getElementById("menuOverlay");var it=cur();
+var h='<div style="display:flex;justify-content:space-between;align-items:center"><h1 style="margin:0">Screens</h1><button id="menuBtn2" style="background:#252526;color:#ccc;border:1px solid #454545;border-radius:6px;padding:8px 14px;font-size:18px;cursor:pointer" onclick="toggleMenu(false)">✕</button></div>';
+h+='<button class="mrow" style="border-left-color:#007acc" onclick="toggleMenu(false);renderHome()"><span>⌂ Home — Idea List</span></button>';
+if(it){SCREENS.forEach(function(s){var d=decided(s,it);h+='<button class="mrow" style="border-left-color:'+s.cat+'" onclick="toggleMenu(false);jumpTo(\''+s.id+'\')"><span>'+s.n+" · "+esc(s.t)+'</span><small>'+(d?"✓ decided":"⚑ missing")+'</small></button>'});
+h+='<button class="mrow" style="border-left-color:#007acc" onclick="toggleMenu(false);renderPreview()"><span>Preview — the prompt</span><small>'+detailPct(it)+'%</small></button>'}
+ov.innerHTML=h;ov.style.display=menuOpen?"block":"none"}
+function toggleMenu(force){menuOpen=(typeof force==="boolean")?force:!menuOpen;if(menuOpen)renderMenu();else document.getElementById("menuOverlay").style.display="none"}
+document.getElementById("menuBtn").onclick=function(){toggleMenu()};
+renderHome();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body></html>

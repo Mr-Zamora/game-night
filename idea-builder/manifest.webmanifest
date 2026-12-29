@@ -1,0 +1,13 @@
+{
+  "name": "Idea Builder — Book Ideas for Jade",
+  "short_name": "Idea Builder",
+  "description": "Offline book-idea builder: pick through screens, get a ready-to-paste prompt.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e1e1e",
+  "theme_color": "#007acc",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
