@@ -84,7 +84,7 @@ const unpack = s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+"
 const lines = t => t.split("\n").map(s=>s.trim()).filter(Boolean);
 
 function host(){
-  const savedPacks = JSON.parse(localStorage.getItem("bingo-packs")||"{}");
+  const savedPacks = JSON.parse(localStorage.getItem("bingo-packs-v2")||"{}");
   app.innerHTML = `
     <h1>Human Bingo</h1>
     <p style="margin:18px 0 8px">What's this one called? <span class="small">(shows on everyone's card — rename it for the event)</span></p>
@@ -112,7 +112,7 @@ function host(){
   $("custom").value = localStorage.getItem("bingo-custom")||"";
   $("edits").innerHTML = Object.keys(PACKS).map(k=>`<p style="margin:12px 0 6px">${PACKS[k][0]}</p>
     <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea>`).join("");
-  $("reset").onclick = () => { localStorage.removeItem("bingo-packs");
+  $("reset").onclick = () => { localStorage.removeItem("bingo-packs-v2");
     document.querySelectorAll(".pkedit").forEach(t=>t.value=PACKS[t.dataset.k][1].join("\n")); };
   $("start").onclick = () => {
     const names = lines($("names").value);
@@ -124,11 +124,12 @@ function host(){
     localStorage.setItem("bingo-title", title);
     localStorage.setItem("bingo-names", names.join("\n"));
     localStorage.setItem("bingo-custom", $("custom").value);
-    const editedAll={}, edited={};
+    const editedAll={}, edited={}, editedAny={};
     document.querySelectorAll(".pkedit").forEach(t=>{ const v=lines(t.value); editedAll[t.dataset.k]=v;
       // Only edited packs travel in the QR, so the default code stays short and easy to scan.
-      if(chosen.includes(t.dataset.k) && JSON.stringify(v)!==JSON.stringify(PACKS[t.dataset.k][1])) edited[t.dataset.k]=v; });
-    localStorage.setItem("bingo-packs", JSON.stringify(editedAll));
+      if(JSON.stringify(v)!==JSON.stringify(PACKS[t.dataset.k][1])){ editedAny[t.dataset.k]=v;
+        if(chosen.includes(t.dataset.k)) edited[t.dataset.k]=v; } });
+    localStorage.setItem("bingo-packs-v2", JSON.stringify(editedAny));
     const grid = +document.querySelector('input[name=grid]:checked').value;
     const pool = chosen.flatMap(k=>editedAll[k]).concat(custom);
     if(pool.length < grid*grid){ $("msg").textContent=`You need at least ${grid*grid} squares for a ${grid}×${grid} card.`; return; }
