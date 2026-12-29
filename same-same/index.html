@@ -71,6 +71,10 @@
   .choice.picked { outline:5px solid #f7f0e1; outline-offset:3px; transform:scale(1.02); }
   #hold { margin-top:22px; touch-action:none; user-select:none; -webkit-user-select:none; }
   #reveal { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:4vw; }
+  #splash { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; pointer-events:none;
+    background:#17122b; color:#f7f0e1; font-family:"Bricolage Grotesque",sans-serif; font-weight:800; font-size:64px;
+    animation:splashfade 1.2s ease forwards; }
+  @keyframes splashfade { 0%,70% { opacity:1; } 100% { opacity:0; visibility:hidden; } }
   #reveal .rname { font-family:"Bricolage Grotesque",sans-serif; font-weight:800; color:#17122b; text-align:center;
     line-height:.98; letter-spacing:-.02em; width:94vw; }
   .standings { font-size:19px; }
@@ -298,10 +302,11 @@ function guest(game) {
     });
   }
 
-  function drawPlay() {
+  function drawPlay(splash) {
     const pair = game.p[myPair()];
     app.innerHTML = `
-      <p class="small centre" style="margin:0">Round ${st.round} · You're <b>${esc(pair[mySide()])}</b>, with ${esc(pair[1 - mySide()])}</p>
+      <div class="qnum centre" style="font-size:19px">Round ${st.round}</div>
+      <p class="small centre" style="margin:4px 0 0">You're <b>${esc(pair[mySide()])}</b>, with ${esc(pair[1 - mySide()])}</p>
       <h2 class="centre">Who is it?</h2>
       <p class="centre">Tap a name. When the host counts you in, tap the big button to show everyone. Tap again to hide it.</p>
       ${pair.map((name, side) => `
@@ -309,11 +314,12 @@ function guest(game) {
       <button id="hold" ${st.choice === null ? "disabled" : ""}>Tap to reveal</button>
       <div class="row"><button class="quiet" id="nextq">Next question</button></div>
       <p class="centre small"><a href="#" id="notme" style="color:#bdb4d4">Not ${esc(pair[mySide()])}? Change who I am</a></p>
-      <div id="reveal" class="hidden"><div class="rname"></div></div>`;
+      <div id="reveal" class="hidden"><div class="rname"></div></div>
+      ${splash ? `<div id="splash">Round ${st.round}</div>` : ""}`;
     app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
       st.choice = myPair() * 2 + (+b.dataset.side); saveSt(); drawPlay();
     });
-    $("nextq").onclick = () => { st.round++; st.choice = null; saveSt(); drawPlay(); window.scrollTo({ top: 0 }); };
+    $("nextq").onclick = () => { st.round++; st.choice = null; saveSt(); drawPlay(true); window.scrollTo({ top: 0 }); };
     $("notme").onclick = e => { e.preventDefault(); localStorage.removeItem(meKey); me = null; pickName(); };
     const hold = $("hold"), rev = $("reveal");
     if (st.choice !== null) {
