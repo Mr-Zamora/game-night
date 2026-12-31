@@ -96,6 +96,8 @@ function host(){
     <div class="row"><button class="quiet" id="classsafe" style="width:auto;padding:12px 18px;font-size:16px">Class-safe only</button></div>
     <div class="row"><label><input type="checkbox" id="unlock"> Unlock the adult pack</label>
       <span id="mawrap"></span></div>
+    <div class="row"><span style="color:#c3b9dd">Minutes to play</span>
+      <input type="number" id="mins" min="5" step="1" value="${esc(localStorage.getItem("bingo-mins")||"15")}" style="width:90px;text-align:center"> <span class="small">everyone's countdown starts when you show the QR</span></div>
     <div class="row"><span style="color:#c3b9dd">Grid</span>
       ${[3,4,5].map(n=>`<label style="background:rgba(255,255,255,.08);padding:9px 14px;border-radius:999px"><input type="radio" name="grid" value="${n}" ${n===4?"checked":""}> ${n}×${n}</label>`).join("")}</div>
     <details><summary>Edit what's inside each pack</summary><div id="edits"></div>
@@ -133,16 +135,24 @@ function host(){
     const grid = +document.querySelector('input[name=grid]:checked').value;
     const pool = chosen.flatMap(k=>editedAll[k]).concat(custom);
     if(pool.length < grid*grid){ $("msg").textContent=`You need at least ${grid*grid} squares for a ${grid}×${grid} card.`; return; }
-    const game = { n:names, p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31) };
+    const mins = Math.max(5, Math.floor(+$("mins").value) || 15);
+    localStorage.setItem("bingo-mins", mins);
+    const game = { n:names, p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31), d:mins, st:Date.now() };
     if(custom.length) game.c = custom;
     if(Object.keys(edited).length) game.e = edited;
     showQR(game);
   };
 }
 
+const fmtLeft = ms => { const t = Math.max(0, Math.ceil(ms/1000));
+  const h = Math.floor(t/3600), m = Math.floor(t%3600/60), ss = String(t%60).padStart(2,"0");
+  return h ? `${h}:${String(m).padStart(2,"0")}:${ss}` : `${m}:${ss}`; };
+const leftMs = game => game.d ? game.st + game.d*60000 - Date.now() : null;
+
 function showQR(game){
   const link = location.origin + location.pathname + "?g=" + pack(game);
-  app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2><div id="qr"></div>
+  app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2>
+    ${game.d?`<div class="caption centre" id="clock" style="margin:6px 0 0"></div>`:""}<div id="qr"></div>
     <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Fill the whole card to win.</p>
     <p class="centre small">Photos stay on the phone that took them.</p>
     <div class="row"><button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button></div>
@@ -151,6 +161,10 @@ function showQR(game){
   catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Trim the edited packs or your own squares.</p>`; }
   $("back").onclick = host;
   $("metoo").onclick = () => window.open(link, "_blank");
+  if(game.d){ const tick = () => { const c = $("clock"); if(!c){ clearInterval(iv); return; }
+      const left = leftMs(game); c.textContent = left > 0 ? fmtLeft(left) + " left" : "TIME'S UP";
+      c.style.color = left <= 60000 ? "#ff7a5c" : ""; };
+    const iv = setInterval(tick, 500); tick(); }
 }
 
 // ---- guest ----
@@ -166,6 +180,12 @@ function guest(game){
   key = "bingo-card-" + game.s;
   try { state = JSON.parse(localStorage.getItem(key)||"{}"); } catch { state = {}; }
   drawCard();
+  if(game.d){ let wasUp = leftMs(game) <= 0;
+    setInterval(() => { const c = $("clock"); if(!c) return;
+      const left = leftMs(game), upNow = left <= 0;
+      c.textContent = upNow ? "TIME'S UP" : fmtLeft(left) + " left";
+      c.style.color = left <= 60000 ? "#ff7a5c" : "";
+      if(upNow && !wasUp){ wasUp = true; drawCard(); } }, 500); }
 }
 const save = () => { try{ localStorage.setItem(key, JSON.stringify(state)); }catch{} };
 const caption = i => (state[i] && state[i].name ? state[i].name+" " : "") + card[i];
@@ -181,7 +201,10 @@ function winLines(){
 function drawCard(fresh){
   const n=G.g;
   const filled = Object.values(state).filter(s=>s.photo).length, full = filled===n*n;
+  const left = leftMs(G), up = left !== null && left <= 0;
   app.innerHTML = `<h2>${esc(G.t||"Human Bingo")}</h2>
+    ${left!==null?`<div class="caption" id="clock" style="margin:2px 0 6px;${left<=60000?"color:#ff7a5c":""}">${up?"TIME'S UP":fmtLeft(left)+" left"}</div>`:""}
+    ${up&&!full?`<div class="banner">TIME'S UP! Pencils down.</div>`:""}
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
     ${full?`<div class="banner">BINGO! Full card — go and shout!</div>`:""}
     <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
