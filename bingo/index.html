@@ -188,6 +188,14 @@ function guest(game){
       if(upNow && !wasUp){ wasUp = true; drawCard(); } }, 500); }
 }
 const save = () => { try{ localStorage.setItem(key, JSON.stringify(state)); }catch{} };
+const idbOpen = () => new Promise((res, rej) => { const r = indexedDB.open("bingo-photos", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("orig");
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function putOrig(k, blob){ try { const db = await idbOpen();
+  db.transaction("orig", "readwrite").objectStore("orig").put(blob, k); } catch {} }
+async function getOrig(k){ try { const db = await idbOpen();
+  return await new Promise(res => { const q = db.transaction("orig").objectStore("orig").get(k);
+    q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } }
 const caption = i => (state[i] && state[i].name ? state[i].name+" " : "") + card[i];
 
 function winLines(){
@@ -221,6 +229,7 @@ function drawCard(fresh){
 function takePhoto(i, next){
   const cam=$("cam"); cam.value="";
   cam.onchange = () => { const f=cam.files[0]; if(!f) return;
+    putOrig(key+":"+i, f);   // the photo exactly as their camera took it
     const img=new Image();
     img.onload = () => { const s=Math.min(1, 480/Math.max(img.width,img.height));
       const cv=document.createElement("canvas"); cv.width=img.width*s; cv.height=img.height*s;
@@ -252,13 +261,17 @@ function openSquare(i){
   $("savephoto").onclick=async () => {
     // A web page can't write to the photo library directly — the share sheet is
     // the one door in. It offers "save image" on most phones; otherwise the
-    // photo downloads, which lands it in the gallery on Android.
+    // photo downloads, which lands it in the gallery on Android. What's saved
+    // is the camera's original file, full size, whenever we have it.
+    const orig = await getOrig(key+":"+i);
     try {
-      const blob = await (await fetch(state[i].photo)).blob();
-      const file = new File([blob], "human-bingo-selfie.jpg", { type:"image/jpeg" });
+      const blob = orig || await (await fetch(state[i].photo)).blob();
+      const file = new File([blob], "human-bingo-selfie.jpg", { type: blob.type || "image/jpeg" });
       if(navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file] }); return; }
       throw 0;
-    } catch { const a=document.createElement("a"); a.href=state[i].photo; a.download="human-bingo-selfie.jpg"; a.click(); }
+    } catch { const a=document.createElement("a");
+      a.href = orig ? URL.createObjectURL(orig) : state[i].photo;
+      a.download="human-bingo-selfie.jpg"; a.click(); }
   };
   $("rename").onclick=()=>pickName(i);                       // photo untouched
   $("retake").onclick=()=>takePhoto(i, ()=>openSquare(i));   // name kept
