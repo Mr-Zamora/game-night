@@ -145,10 +145,12 @@ function showQR(game){
   app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2><div id="qr"></div>
     <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Shout when you've got a line.</p>
     <p class="centre small">Photos stay on the phone that took them.</p>
+    <div class="row"><button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button></div>
     <button class="quiet" id="back">Back to the names and packs</button>`;
   try { new QRCode($("qr"), { text:link, width:320, height:320, correctLevel:QRCode.CorrectLevel.M }); }
   catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Trim the edited packs or your own squares.</p>`; }
   $("back").onclick = host;
+  $("metoo").onclick = () => window.open(link, "_blank");
 }
 
 // ---- guest ----
