@@ -143,7 +143,7 @@ function host(){
 function showQR(game){
   const link = location.origin + location.pathname + "?g=" + pack(game);
   app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2><div id="qr"></div>
-    <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Shout when you've got a line.</p>
+    <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Fill the whole card to win.</p>
     <p class="centre small">Photos stay on the phone that took them.</p>
     <div class="row"><button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button></div>
     <button class="quiet" id="back">Back to the names and packs</button>`;
@@ -179,23 +179,21 @@ function winLines(){
   return out;
 }
 function drawCard(fresh){
-  const n=G.g, wins=winLines(), inLine=new Set(wins.flat());
+  const n=G.g;
   const filled = Object.values(state).filter(s=>s.photo).length, full = filled===n*n;
   app.innerHTML = `<h2>${esc(G.t||"Human Bingo")}</h2>
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
-    ${full?`<div class="banner">FULL CARD! Go and shout.</div>`:wins.length?`<div class="banner">BINGO! ${wins.length>1?wins.length+" lines":"A line"} — shout it out.</div>`:""}
+    ${full?`<div class="banner">BINGO! Full card — go and shout!</div>`:""}
     <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
     ${card.map((p,i)=> state[i]&&state[i].photo
-      ? `<div class="sq ${inLine.has(i)?"line":""}" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
+      ? `<div class="sq" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
       : `<div class="sq" data-i="${i}"><div class="prompt">${esc(p)}</div></div>`).join("")}
     </div>
     <button class="quiet" id="export" style="margin-top:20px">Save my card as a picture</button>`;
   const eb = $("export"); if(eb) eb.onclick = exportCard;
   app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
     (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i, ()=>pickName(i)); });
-  if(fresh && (full && !celebrated.full || wins.length && celebrated.lines!==wins.length)){
-    celebrated = { full, lines:wins.length }; confetti();
-  }
+  if(fresh && full && !celebrated.full){ celebrated = { full:true }; confetti(); }
 }
 function takePhoto(i, next){
   const cam=$("cam"); cam.value="";
