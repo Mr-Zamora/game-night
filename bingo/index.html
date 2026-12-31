@@ -245,9 +245,21 @@ function pickName(i){
 function openSquare(i){
   app.innerHTML = `<img class="bigphoto" src="${state[i].photo}" alt="">
     <div class="caption">${esc(caption(i))}</div>
+    <div class="row"><button class="quiet" id="savephoto">Save this photo to my phone</button></div>
     <div class="row"><button class="quiet" id="rename">Change name</button></div>
     <div class="row"><button class="quiet" id="retake">Retake photo</button></div>
     <button id="close">Back to my card</button>`;
+  $("savephoto").onclick=async () => {
+    // A web page can't write to the photo library directly — the share sheet is
+    // the one door in. It offers "save image" on most phones; otherwise the
+    // photo downloads, which lands it in the gallery on Android.
+    try {
+      const blob = await (await fetch(state[i].photo)).blob();
+      const file = new File([blob], "human-bingo-selfie.jpg", { type:"image/jpeg" });
+      if(navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file] }); return; }
+      throw 0;
+    } catch { const a=document.createElement("a"); a.href=state[i].photo; a.download="human-bingo-selfie.jpg"; a.click(); }
+  };
   $("rename").onclick=()=>pickName(i);                       // photo untouched
   $("retake").onclick=()=>takePhoto(i, ()=>openSquare(i));   // name kept
   $("close").onclick=()=>drawCard();
