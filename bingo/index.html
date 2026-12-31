@@ -232,16 +232,17 @@ function drawCard(fresh){
   const left = leftMs(G), up = left !== null && left <= 0;
   app.innerHTML = `<h2>${esc(G.t||"Human Bingo")}</h2>
     ${left!==null?`<div class="caption" id="clock" style="margin:2px 0 6px;${left<=60000?"color:#ff7a5c":""}">${up?"TIME'S UP":fmtLeft(left)+" left"}</div>`:""}
-    ${up&&!full?`<div class="banner">TIME'S UP! Pencils down.</div>`:""}
+    ${up&&!full?`<div class="banner">TIME'S UP! Pencils down — save your photos below before you go.</div>`:""}
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
-    ${full?`<div class="banner">BINGO! Full card — go and shout!</div>`:""}
+    ${full?`<div class="banner">BINGO! Full card — go and shout! Then save your photos below.</div>`:""}
     <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
     ${card.map((p,i)=> state[i]&&state[i].photo
       ? `<div class="sq" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
       : `<div class="sq" data-i="${i}"><div class="prompt">${esc(p)}</div></div>`).join("")}
     </div>
     <button class="quiet" id="export" style="margin-top:20px">Save my card as a picture</button>
-    ${filled?`<div class="row"><button class="quiet" id="saveall">Save all my photos</button></div>`:""}`;
+    ${filled?`<div class="row"><button class="quiet" id="saveall">Save all my photos</button></div>
+    <p class="centre small">Your photos live in this browser until you save them. Closing the tab is fine — they'll be here when you come back tonight — but save them to your phone to keep them for good.</p>`:""}`;
   const eb = $("export"); if(eb) eb.onclick = exportCard;
   const sb = $("saveall"); if(sb) sb.onclick = saveAllPhotos;
   app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
