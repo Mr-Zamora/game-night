@@ -169,10 +169,24 @@ async function fetchGame(code){
   const game = checkGame(unpack(r.g)); ls.set("bingo-code-"+code, r.g); return game;
 }
 
-// More than this and the writing gets too small to read on a card.
-const MAX_LEN = 46, size = q => [...q].length, tooLong = list => list.filter(q => size(q) > MAX_LEN);
-const longNote = list => { const t = tooLong(list); return t.length ? `<b>${t.length === 1 ? "1 square is" : t.length+" squares are"} over ${MAX_LEN} characters:</b><br>` +
-  t.slice(0, 8).map(q => `“${esc(q)}” is ${size(q) - MAX_LEN} over`).join("<br>") + (t.length > 8 ? `<br>and ${t.length - 8} more` : "") : ""; };
+// More than this and the writing gets too small to read on a card, so longer squares are
+// simply left out of the game. They stay in the host's box, to trim or ignore.
+const MAX_LEN = 46, fits = q => [...q].length <= MAX_LEN;
+// A phone that saved its own copy of a pack would never see the new lists. Once per phone:
+// where a saved copy is still mostly the original squares, swap those for the new ones and
+// keep every line the host wrote. Packs they've made their own are left alone.
+async function freshenPacks(){
+  const raw = ls.get("bingo-packs-v2"); if(!raw || ls.get("bingo-packs-fresh")) return;
+  try { const res = await fetch("original-squares.json"); if(!res.ok) return;
+    const was = await res.json(), mine = JSON.parse(raw);
+    for(const k of Object.keys(PACKS)){ if(!Array.isArray(mine[k])) continue;
+      const old = new Set(was[k]), own = mine[k].filter(q => !old.has(q)), kept = mine[k].length - own.length;
+      if(kept < old.size/2) continue;
+      const added = own.filter(q => !PACKS[k][1].includes(q));
+      if(added.length) mine[k] = [...added, ...PACKS[k][1]]; else delete mine[k]; }
+    ls.set("bingo-packs-backup", raw); ls.set("bingo-packs-v2", JSON.stringify(mine)); ls.set("bingo-packs-fresh", "1");
+  } catch {}   // offline or damaged: leave everything as it was and try next time
+}
 
 // "19:30" means the next 7:30 pm after the given moment, so a late game can run past midnight.
 const nextTime = (hm, from) => { const [h, m] = hm.split(":").map(Number), d = new Date(from); d.setHours(h, m, 0, 0);
@@ -221,7 +235,6 @@ function host(){
     <p style="margin:18px 0 8px">Your own squares <span class="small">(optional, one per line, up to ${MAX_LEN} characters each)</span></p>
     <textarea id="custom" style="min-height:84px" placeholder="has been to Japan&#10;has played GTA VI"></textarea>
     <div class="row"><label><input type="checkbox" id="own" checked> Include my own squares in this game</label></div>
-    <p class="small" id="ownlong" role="status"></p>
     ${DRIVE_ID?`<div id="sharebox" style="margin:20px 0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 16px">
       <b>Your Google script</b>
       <p class="small" id="shortnote" style="margin:6px 0 0"></p><label style="display:block;margin-top:8px"><input type="checkbox" id="share"> Copy guests' selfies to my Drive</label>
@@ -242,11 +255,7 @@ function host(){
   if(running) $("resume").onclick = () => { showQR(running.game); window.scrollTo(0,0); };
   $("custom").value = ls.get("bingo-custom")||"";
   $("edits").innerHTML = Object.keys(PACKS).map(k=>`<div data-edit="${k}" ${k==="ma"?"hidden":""}><p style="margin:12px 0 6px">${PACKS[k][0]}</p>
-    <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea><p class="small" id="long-${k}" role="status"></p></div>`).join("");
-  // Point out long squares as they're typed, not only at the end.
-  const lengths = () => { $("ownlong").innerHTML = longNote(lines($("custom").value));
-    document.querySelectorAll(".pkedit").forEach(t => { $("long-"+t.dataset.k).innerHTML = longNote(lines(t.value)); }); };
-  $("custom").oninput = $("edits").oninput = lengths; lengths();
+    <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea></div>`).join("");
   // When the game runs, in words, so a slip like "finish before start" is easy to spot.
   const pickWhen = () => { const now = Date.now(), set = n => document.querySelector(`input[name=${n}]:checked`).value === "at";
     if(set("from") && !$("startat").value) return { err:"Pick a start time." };
@@ -261,8 +270,10 @@ function host(){
     $(id).oninput = pick; $(id).onfocus = pick; };
   timeBox("startat", "from", "at"); timeBox("endat", "to", "at"); timeBox("mins", "to", "after");
   document.querySelectorAll("input[name=from],input[name=to]").forEach(x => x.onchange = paintWhen);
-  $("reset").onclick = () => { ls.del("bingo-packs-v2");
-    document.querySelectorAll(".pkedit").forEach(t=>t.value=PACKS[t.dataset.k][1].join("\n")); lengths();
+  $("reset").onclick = () => {
+    if(!confirm("This replaces every pack with the built-in squares. Anything you typed into a pack will be deleted. Carry on?")) return;
+    ls.del("bingo-packs-v2");
+    document.querySelectorAll(".pkedit").forEach(t=>t.value=PACKS[t.dataset.k][1].join("\n"));
     document.querySelectorAll(".edited").forEach(x=>x.remove()); };
   if(form){ if(form.p.includes("ma")) lockAdult(true);
     document.querySelectorAll(".pk").forEach(c=>c.checked = form.p.includes(c.value));
@@ -288,7 +299,7 @@ function host(){
   }
   $("start").onclick = () => {
     const chosen = [...document.querySelectorAll(".pk:checked")].map(c=>c.value);
-    const custom = $("own").checked ? lines($("custom").value) : [];
+    const typed = $("own").checked ? lines($("custom").value) : [], custom = typed.filter(fits);
     if(!chosen.length && !custom.length){ $("msg").textContent="Pick a pack, or add your own squares."; return; }
     const title = $("title").value.trim() || "Human Bingo";
     ls.set("bingo-title", title);
@@ -297,13 +308,11 @@ function host(){
     document.querySelectorAll(".pkedit").forEach(t=>{ const v=lines(t.value); editedAll[t.dataset.k]=v;
       // Only edited packs travel in the QR, so the default code stays short and easy to scan.
       if(JSON.stringify(v)!==JSON.stringify(PACKS[t.dataset.k][1])){ editedAny[t.dataset.k]=v;
-        if(chosen.includes(t.dataset.k)) edited[t.dataset.k]=v; } });
+        if(chosen.includes(t.dataset.k)) edited[t.dataset.k]=v.filter(fits); } });
     ls.set("bingo-packs-v2", JSON.stringify(editedAny));
     const grid = +document.querySelector('input[name=grid]:checked').value;
-    const pool = [...new Set(chosen.flatMap(k=>editedAll[k]).concat(custom))];   // repeats only count once
+    const pool = [...new Set(chosen.flatMap(k=>editedAll[k].filter(fits)).concat(custom))];   // repeats only count once
     if(pool.length < grid*grid){ $("msg").textContent=`A ${grid}×${grid} card needs at least ${grid*grid} different squares, and you have ${pool.length}.`; return; }
-    const long = longNote(pool);
-    if(long){ $("msg").innerHTML = long + "<br>Trim them, then try again." + (Object.keys(edited).length ? " Or open “Edit what's inside each pack” and restore the original squares." : ""); return; }
     const when = pickWhen(); if(when.err){ $("msg").textContent = when.err; return; }
     $("msg").textContent = ""; ls.set("bingo-mins", when.mins);
     const game = { p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31), d:when.len, st:when.start || Date.now() };
@@ -313,7 +322,8 @@ function host(){
     const share = !!DRIVE_ID && $("share").checked && !chosen.includes("class");
     form = { p:chosen, own:$("own").checked, g:grid, want:DRIVE_ID ? host.want() : true,
       from:when.start ? "at" : "now", to:when.end ? "at" : "after", startat:$("startat").value, endat:$("endat").value };
-    preview(game, chosen.map(k=>[PACKS[k][0], editedAll[k]]).concat(custom.length ? [["Your own squares", custom]] : []), share, when);
+    const left = new Set(chosen.flatMap(k=>editedAll[k]).concat(typed).filter(q=>!fits(q))).size;
+    preview(game, chosen.map(k=>[PACKS[k][0], editedAll[k].filter(fits)]).concat(custom.length ? [["Your own squares", custom]] : []), share, when, left);
   };
 }
 // The running game is kept on this device, so a refresh, or a trip back to the setup page,
@@ -322,11 +332,12 @@ const hostGame = { save(h){ try{ localStorage.setItem("bingo-host-game", JSON.st
   load(){ try{ const h = JSON.parse(localStorage.getItem("bingo-host-game")); if(!h) return null; const game = checkGame(h.game); if(!game.n.length) delete game.n; return { ...h, game }; }catch{ return null; } } };
 const setHash = h => history.replaceState(null, "", location.pathname + h);
 // The last look before anyone scans: the title and every square a guest could be dealt.
-function preview(game, groups, share, when){
+function preview(game, groups, share, when, left){
   app.innerHTML = `<h2>Happy with these?</h2>
     <p>These could land on anyone's card. The title on every card will be:</p>
     <div class="caption" id="ptitle" style="margin:8px 0 18px">${esc(game.t)}</div>
     <p id="pwhen"><b>${esc(when.text)}</b></p>
+    ${left?`<p class="small" id="leftout">${left} long square${left===1?" was":"s were"} left out, so everything fits on the card.</p>`:""}
     ${groups.map(([name, list])=>`<details open style="margin-top:10px"><summary>${esc(name)} (${list.length})</summary>
       <ul style="margin:10px 0 0;padding-left:20px;line-height:1.6;color:#f7f0e1">${list.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></details>`).join("")}
     ${hostGame.load()?`<p class="small" style="margin:20px 0 0">This starts a new game with a new QR code. Anyone on “${esc(hostGame.load().game.t)}” keeps their card, but you won't be able to show that code again.</p>`:""}
@@ -900,7 +911,7 @@ window.addEventListener("hashchange", () => location.reload());
 // Forgiving about lower case and a full stop picked up from a message.
 const code = (location.hash.match(/^#([a-z0-9]{8})(?![a-z0-9=])/i) || ["",""])[1].toUpperCase();
 const stray = location.hash.length > 1 && !g && location.hash !== "#host";   // a mistyped link mustn't land guests on the setup page
-(async () => { try { CODE.test(code) ? await guest(await fetchGame(code)) : g ? await guest(checkGame(await unpackAny(g))) : stray ? (() => { throw new Error("gone"); })() : resumed ? await showQR(resumed.game) : host(); }
+(async () => { try { CODE.test(code) ? await guest(await fetchGame(code)) : g ? await guest(checkGame(await unpackAny(g))) : stray ? (() => { throw new Error("gone"); })() : resumed ? await showQR(resumed.game) : (await freshenPacks(), host()); }
 catch(e) { app.innerHTML = e && e.message === "old phone"
   ? `<h2>This phone's browser is too old for this game.</h2><p>Update the phone if you can, or share a card with someone else. Scanning again won't help.</p>`
   : e && e.message === "offline" ? `<h2>Couldn't get your card.</h2><p>Check this phone's internet, then try again.</p><button onclick="location.reload()">Try again</button>`
