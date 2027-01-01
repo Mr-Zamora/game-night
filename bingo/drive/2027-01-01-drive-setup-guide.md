@@ -1,8 +1,13 @@
-# Setting up Drive photo sharing for Human Bingo
+# Connecting Human Bingo to your Google account
 
 One-off setup, best done on a laptop, signed in to the **personal** Google account whose Drive you want to use.
 
-Sharing stays off until this is finished. It's always off for any game that includes the Class-safe pack.
+This turns on two separate things:
+
+- **Short links and a simple QR code**, for every game, however many questions it has. The script keeps the questions and settings for 14 days, and no names.
+- **Photo sharing**, which you can leave off. It's always off for any game that includes the Class-safe pack.
+
+Until this is finished, the game works as normal with the longer link.
 
 ## 1. Make the script
 
@@ -18,7 +23,7 @@ Sharing stays off until this is finished. It's always off for any game that incl
 3. Google's permission covers your whole Drive, because its scripts have no simple folder-only option. This script only makes a "Human Bingo" folder and adds or replaces photos inside it.
 4. Open the **Execution log** and copy your **host key**.
 
-**Keep the host key private.** Don't put it in the repo, a chat or a message. It's what lets someone open a game that writes to your Drive.
+**Keep the host key private.** Don't put it in the repo, a chat or a message. It's what lets someone save games and open folders in your Google account.
 
 ## 3. Turn it into a web address
 
@@ -29,10 +34,16 @@ Sharing stays off until this is finished. It's always off for any game that incl
 
 ## 4. Connect the game
 
-1. Put the long code from the middle of that address (between `/s/` and `/exec`) into `bingo/index.html`, on the line that starts `const DRIVE_ID`. It's safe for this one to be public: it can't do anything without a game code or your host key.
-2. Open Human Bingo on the device you host from, find **Photo sharing**, and paste in your host key. It's stored only in that browser.
+1. Put the long code from the middle of that address (between `/s/` and `/exec`) into `bingo/index.html`, on the line that starts `const DRIVE_ID`. It's safe for this one to be public: it can't do anything without a game's code or your host key.
+2. Open Human Bingo on the device you host from, find **Your Google script**, and paste in your host key. It's stored only in that browser.
 
-## Using it
+## Using short links
+
+- They're automatic once your host key is in. The QR screen shows the link, with **Share the link** and **Copy it** buttons.
+- New guests can use a link for 14 days. Anyone who's already opened their card on that phone can keep opening it after that.
+- If Google can't be reached, the game uses the longer link, and you can try again from the QR screen.
+
+## Using photo sharing
 
 - Tick or untick "Copy guests' selfies to my Drive" for each game.
 - Guests are asked first, and can say no and still play.

@@ -83,7 +83,7 @@
 <script>
 // No game server. The QR carries the game, and photos stay on the phone that took them
 // unless the host turns on Drive sharing AND that guest says yes. Never for class games.
-// This is the code from the middle of the script's web app address. Blank = sharing is off.
+// This is the code from the middle of the script's web app address. Blank = no sharing and no short links.
 // Setup steps: bingo/drive/2027-01-01-drive-setup-guide.md
 const DRIVE_ID = "";
 const PACKS = {"know": ["Getting to know you", ["has been to Japan", "has lived in another country", "speaks two or more languages", "has ridden a horse", "can play a musical instrument", "has seen snow", "has been on a plane this year", "knows how to swim", "has broken a bone", "has a pet at home", "can whistle a tune", "has been camping", "has caught a fish", "knows all the words to a song", "has ridden a rollercoaster", "can juggle", "has grown a plant from a seed", "has been to a beach this summer", "knows how to ride a bike", "has eaten food from another country this week", "has a hobby nobody here knows about", "can name five countries in ten seconds", "has been on a boat", "has seen a kangaroo in the wild", "has written a poem or a song", "can solve a Rubik's cube", "has been to a museum this year", "knows a magic trick", "has stayed up to watch the sunrise", "has a scar with a good story", "can do a cartwheel", "has been in a school play", "knows how to sew on a button", "has read a whole book this month", "can name a constellation", "has been to the snow", "has flown a kite", "knows the words to the national anthem", "has built something out of wood", "can touch their toes", "has been to a live sports game", "knows how to make pancakes", "has a collection of something", "has been on a road trip", "can speak in a funny accent", "has seen a movie more than five times", "knows how to change a bike tyre", "has been to a farm"]], "family": ["Family", ["has a karaoke song ready to go", "knows whose cooking nobody is allowed to criticise", "brings containers to family parties on purpose", "has left a party with food for three days", "has a cousin in another country", "can name everyone's favourite dish", "has fallen asleep on the couch at a party", "knows the family stories by heart", "has been volunteered for something by their mother", "calls people tito and tita who aren't related", "has a nickname that isn't their name", "gets called by their sibling's name first", "has a relative who can fix anything", "knows who takes the group photo", "has waved at the camera through a whole family call", "has eaten the last lumpia", "judges every pancit against one person's pancit", "puts rice with things rice was never meant for", "has cooked for six and somehow fed twenty", "has a family group chat on mute", "knows which silence means yes", "has been told to eat more by someone half their size", "has a lola who gives money in secret", "owns a rice cooker older than someone here", "has packed a balikbayan box", "has fought over the chocolates in a balikbayan box", "understands everything and answers in English", "has done the airport goodbye with everyone present", "knows where the good Tupperware is hidden", "has been compared to a cousin", "has a tito joke everyone's heard forty times", "is becoming their mother or father and knows it", "has ducked a flying tsinelas", "knows the tsinelas always finds you", "has strong feelings about ube", "has a hot sauce or vinegar opinion they will defend", "eats with a spoon and fork and won't apologise", "has been asked to take a photo, then twenty more", "knows everyone's birthday without checking", "has a favourite chair at family parties", "has helped set up chairs for a fiesta", "knows who always arrives late", "has been sent home with leftovers they didn't ask for"]], "class": ["Class-safe", ["has a pet", "can ride a bike", "has been to the beach this year", "likes pineapple on pizza", "can name five animals in ten seconds", "has read a book this month", "knows a joke", "has a brother or sister", "can whistle", "has been on a plane", "likes maths", "has grown a plant", "can do a cartwheel", "has seen a kangaroo", "knows how to swim", "has a favourite song they can sing", "has been camping", "can draw a good cat", "has ridden a horse", "knows a word in another language", "has helped cook a meal", "can juggle two things", "has been to a museum", "likes drawing", "has a collection", "knows all the words to a song", "has flown a kite", "can touch their toes", "has been on a boat", "knows a magic trick", "has built something they're proud of", "can name a planet and a fact about it", "has seen snow", "likes spicy food", "has been in a school play", "can solve a puzzle fast", "has a hobby outside school", "knows how to make pancakes", "has been to a farm", "can speak in a funny voice", "has a favourite book they've read twice", "knows the words to the national anthem", "has caught a ball one-handed", "can name five countries", "has helped someone this week"]], "party": ["PG party", ["has played GTA VI", "has a karaoke song they should be banned from", "knows their karaoke score and disputes it", "has danced in the kitchen this week", "has a party trick", "can name a song from the first three seconds", "has worn a costume they regret", "knows the Macarena or the Nutbush", "has won a board game and gloated", "holds a grudge over a board game", "has a drawer of cables for devices they no longer own", "has pretended to be on the phone to avoid someone", "has hidden from a visitor in their own house", "still has something they borrowed years ago", "has eaten someone else's labelled food", "has blamed a breakage on the dog", "has re-gifted something", "has sent a text they wanted back", "has replied-all by accident", "has fallen asleep at their own party", "has lost their keys on a big night", "has woken up to evidence of online shopping", "swears most when driving", "has a work voice nobody at home would recognise", "has muted on a call to say what they really thought", "has a favourite snack they'll defend", "can guess the time within five minutes", "has a useless talent", "knows a dance from TikTok", "has a phone photo they can't explain", "has been to a concert this year", "knows every word of a rap", "has a strong opinion about pineapple on pizza", "has stayed up all night talking", "can do an impression of someone here", "has a nickname with a story", "has been recognised in public", "knows a card trick", "has won something by pure luck", "has a superstition they won't drop", "can name the last five movies they saw", "has a playlist for every mood", "has sung in the shower today", "knows who's going to win this game"]], "ma": ["MA — Family After Dark", ["has a karaoke song they should be banned from", "has sung My Way and lived to tell the story", "grabs the microphone before anyone offers it", "has a power ballad and a full performance to go with it", "has been applauded out of politeness", "knows their score and disputes it", "has done a duet with someone who couldn't sing either", "only sings after the right amount of encouragement", "has eaten the last lumpia and denied everything", "judges every pancit against one person's pancit", "has a tita whose cooking nobody may criticise", "brings Tupperware to family parties on purpose", "has left a party with enough food for three days", "puts rice with things rice was never meant for", "has been told they're too thin and too full at once", "eats with a spoon and fork and won't apologise", "has a hot sauce or vinegar opinion they will defend", "has cooked for six and somehow fed twenty", "has a tito joke everyone's heard forty times", "is becoming their mother or father and knows it", "got away with things the others never would have", "is the favourite and everyone knows it", "has been asked when they're marrying and having kids", "has a family group chat on mute", "has pretended not to see a family group chat", "calls people tito and tita who aren't actually related", "has done mano po to someone who wasn't expecting it", "still gets told to eat more by someone half their size", "has packed a balikbayan box like a Tetris champion", "has received one and fought over the chocolates", "speaks Tagalog better after a drink", "understands everything and answers in English", "has a Filipino accent they can turn on and off", "has explained a tabo to an Australian", "owns a rice cooker older than some of the people here", "has a relative in every timezone", "has done the airport goodbye, whole family present", "sends money, boxes or both, and pretends it's nothing", "has woken up fully dressed with one shoe on", "has sent a text they immediately wanted back", "has replied-all by accident", "has fallen asleep at their own party", "has danced on a table, a chair, or a bar", "has lost a phone, wallet or keys on a big night", "has woken up to evidence of online shopping", "has been cut off, moved on, or gently escorted out", "has fallen off something they shouldn't have climbed", "swears most when driving", "swears in two languages", "has sworn in front of exactly the wrong person", "has a favourite swear word and will defend it", "has muted on a call to say what they really thought", "wasn't muted", "has a work voice nobody at home would recognise", "has eaten someone else's labelled food from the fridge", "has blamed a fart, a smell or a breakage on the dog", "has re-gifted something and been caught", "has pretended to be on the phone to avoid someone", "has hidden from a visitor in their own house", "still has something they borrowed years ago", "has a drawer of cables for devices they no longer own", "holds a grudge over a board game", "has been greeted with 'you've gained weight'", "has been told they've lost weight, as a concern", "has been greeted with \"you look tired\"", "has a tita who reads your whole year from your face", "has been fed and body-shamed in the same sentence", "has been told their outfit is \"brave\" or \"interesting\"", "has been compared to a cousin, favourably or otherwise", "has heard \"you were so pretty when you were younger\"", "has been asked if they're sick for not eating", "told to eat more by the one who mentioned weight", "says \"it's up to you\" when it absolutely isn't", "has heard \"anak, it's your life\" and understood", "has been given advice that was really an instruction", "can tell from one \"sige\" whether they're in trouble", "has been volunteered for something by their mother", "has found out about a family decision after it was made", "knows which silence means yes and which means never", "has been prayed for, pointedly, in front of everyone", "compared to their successful cousin", "has had a tsinelas thrown at them", "hates ube", "wide feet, two sizes up", "has had a pet named after food", "doesn't say po enough", "says po too much", "has a cousin who's a nurse, an engineer, or both", "has been hit by a flying tsinelas with perfect aim", "knows the tsinelas always finds you", "has ducked a hanger, a broom, or a walis tambo", "pretends to like ube to keep the peace", "has strong feelings about balut", "has eaten balut and won't again", "can't find shoes that fit properly", "has a dog called something like Adobo, Mochi or Leche", "says po to the wrong people", "forgets po exactly when it matters", "has been corrected on po in front of everyone", "answers to a nickname that isn't their name", "has a nickname that's just a food or a body part", "gets called by their sibling's name first", "has been told to take up nursing, just in case", "has a relative who can fix anything with wire", "owns a barong or filipiniana for emergencies", "has fallen asleep during a family video call", "waves at the camera for a full minute on family calls", "has a lola who still tries to give them money in secret"]]};
@@ -136,10 +136,31 @@ function checkGame(x){
   if(DRIVE_ID && !out.p.includes("class") && /^[a-f0-9]{32}$/.test(x.u)) out.u = x.u;
   return out;
 }
-async function drive(body){
-  const stop = new AbortController(), t = setTimeout(()=>stop.abort(), 90000);
+async function drive(body, wait=90000){
+  const stop = new AbortController(), t = setTimeout(()=>stop.abort(), wait);
   try { const r = await fetch(`https://script.google.com/macros/s/${DRIVE_ID}/exec`, { method:"POST", body:JSON.stringify(body), signal:stop.signal });
     return await r.json(); } finally { clearTimeout(t); }
+}
+
+// A game with its own questions makes a huge QR, because the code has to carry every one.
+// With the Google script connected, the script keeps the game and the link only carries
+// eight letters, however many questions there are. No letters that look alike: no I, O, 0 or 1.
+const CODE = /^[A-HJ-NP-Z2-9]{8}$/;
+async function shorten(game){
+  const h = ls.get("bingo-hostkey"); if(!DRIVE_ID || !h) return {};
+  // Stored plain, never zipped, so older phones can open it too.
+  try { const r = await drive({ a:"save", h, g:pack(game) }, 15000);
+    return r.ok && CODE.test(r.c) ? { code:r.c, codeAt:Date.now() } : { codeErr:r.e === "key" ? "key" : "offline" }; }
+  catch { return { codeErr:"offline" }; }
+}
+async function fetchGame(code){
+  // Remembered on the phone, so a guest can reopen their card offline or long after the code ends.
+  const kept = ls.get("bingo-code-"+code); if(kept) try { return checkGame(unpack(kept)); } catch {}
+  if(!DRIVE_ID) throw new Error("gone");
+  app.innerHTML = `<h2 class="centre">Getting your card…</h2>`;
+  let r; try { r = await drive({ a:"get", c:code }, 30000); } catch { throw new Error("offline"); }
+  if(!r.ok) throw new Error(r.e === "gone" ? "gone" : "offline");
+  const game = checkGame(unpack(r.g)); ls.set("bingo-code-"+code, r.g); return game;
 }
 
 let form = null;   // what was ticked, so coming back from the preview loses nothing
@@ -155,8 +176,6 @@ function host(){
       <p class="small" style="margin-top:0">${running.at?`Started ${esc(new Date(running.at).toLocaleString("en-AU",{weekday:"short",hour:"numeric",minute:"2-digit",day:"numeric",month:"short"}))}. `:""}Same QR code, same countdown. Or set up a new game below.</p>`:""}
     <p style="margin:18px 0 8px">What's this one called? <span class="small">(shows on everyone's card — rename it for the event)</span></p>
     <input type="text" id="title" value="${esc(ls.get("bingo-title")||"Human Bingo")}">
-    <p style="margin:20px 0 8px">Who's here tonight? One name per line.</p>
-    <textarea id="names" placeholder="Rom&#10;Kathy&#10;Jack&#10;Craig">${esc(ls.get("bingo-names")||"")}</textarea>
     <p style="margin:20px 0 8px">Packs</p>
     <div id="packs" class="row" style="gap:8px"></div>
     <div class="row"><button class="quiet" id="classsafe" style="width:auto;padding:12px 18px;font-size:16px">Class-safe only</button>
@@ -173,7 +192,8 @@ function host(){
     <textarea id="custom" style="min-height:84px" placeholder="has been to Japan&#10;has played GTA VI"></textarea>
     <div class="row"><label><input type="checkbox" id="own" checked> Include my own squares in this game</label></div>
     ${DRIVE_ID?`<div id="sharebox" style="margin:20px 0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 16px">
-      <b>Photo sharing</b><br><label style="display:block;margin-top:8px"><input type="checkbox" id="share"> Copy guests' selfies to my Drive</label>
+      <b>Your Google script</b>
+      <p class="small" id="shortnote" style="margin:6px 0 0"></p><label style="display:block;margin-top:8px"><input type="checkbox" id="share"> Copy guests' selfies to my Drive</label>
       <p class="small" id="sharenote" style="margin:8px 0 0"></p>
       <div id="keyrow" style="margin-top:10px"><input type="password" id="hostkey" autocomplete="off" placeholder="Paste your host key" aria-label="Host key"></div>
       <p class="centre small" style="margin:8px 0 0"><a href="#" id="forgetkey" style="color:#bdb4d4">Forget the host key on this device</a></p></div>`:""}
@@ -203,8 +223,9 @@ function host(){
     const paint = () => { const cls = !!document.querySelector('.pk[value="class"]:checked'), has = !!key();
       $("share").disabled = cls || !has; $("share").checked = want && has && !cls;
       $("keyrow").hidden = has; $("forgetkey").parentElement.hidden = !has;
+      $("shortnote").textContent = has ? "Connected. Every game gets a short link and a simple QR code." : "Paste your host key to get short links, a simple QR code and photo sharing.";
       $("sharenote").textContent = cls ? "Always off when the Class-safe pack is ticked. Photos stay on each phone."
-        : has ? "Each guest is asked first, and can say no and still play." : "To turn this on, paste the host key from your Google script."; };
+        : has ? "Each guest is asked first, and can say no and still play." : "Needs your host key."; };
     $("share").onchange = e => { want = e.target.checked; };
     $("hostkey").onchange = e => { const v = e.target.value.trim(); if(v){ ls.set("bingo-hostkey", v); e.target.value = ""; want = true; paint(); } };
     $("forgetkey").onclick = e => { e.preventDefault(); ls.del("bingo-hostkey"); paint(); };
@@ -213,14 +234,11 @@ function host(){
     host.want = () => want; paint();
   }
   $("start").onclick = () => {
-    const names = lines($("names").value);
-    if(names.length<2){ $("msg").textContent="Add at least two names."; return; }
     const chosen = [...document.querySelectorAll(".pk:checked")].map(c=>c.value);
     const custom = $("own").checked ? lines($("custom").value) : [];
     if(!chosen.length && !custom.length){ $("msg").textContent="Pick a pack, or add your own squares."; return; }
     const title = $("title").value.trim() || "Human Bingo";
     ls.set("bingo-title", title);
-    ls.set("bingo-names", names.join("\n"));
     ls.set("bingo-custom", $("custom").value);
     const editedAll={}, edited={}, editedAny={};
     document.querySelectorAll(".pkedit").forEach(t=>{ const v=lines(t.value); editedAll[t.dataset.k]=v;
@@ -233,7 +251,7 @@ function host(){
     if(pool.length < grid*grid){ $("msg").textContent=`A ${grid}×${grid} card needs at least ${grid*grid} different squares, and you have ${pool.length}.`; return; }
     const mins = Math.max(5, Math.floor(+$("mins").value) || 15);
     ls.set("bingo-mins", mins);
-    const game = { n:names, p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31), d:mins, st:Date.now() };
+    const game = { p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31), d:mins, st:Date.now() };
     if(custom.length) game.c = custom;
     if(Object.keys(edited).length) game.e = edited;
     const share = !!DRIVE_ID && $("share").checked && !chosen.includes("class");
@@ -241,10 +259,10 @@ function host(){
     preview(game, chosen.map(k=>[PACKS[k][0], editedAll[k]]).concat(custom.length ? [["Your own squares", custom]] : []), share);
   };
 }
-// The running game is kept on this device, so a refresh, or a trip back to the names,
+// The running game is kept on this device, so a refresh, or a trip back to the setup page,
 // returns to the same code and the same countdown instead of starting a second game.
 const hostGame = { save(h){ try{ localStorage.setItem("bingo-host-game", JSON.stringify(h)); }catch{} },
-  load(){ try{ const h = JSON.parse(localStorage.getItem("bingo-host-game")); return h && { ...h, game:checkGame(h.game) }; }catch{ return null; } } };
+  load(){ try{ const h = JSON.parse(localStorage.getItem("bingo-host-game")); if(!h) return null; const game = checkGame(h.game); if(!game.n.length) delete game.n; return { ...h, game }; }catch{ return null; } } };
 const setHash = h => history.replaceState(null, "", location.pathname + h);
 // The last look before anyone scans: the title and every square a guest could be dealt.
 function preview(game, groups, share){
@@ -259,7 +277,10 @@ function preview(game, groups, share){
     <p id="gomsg" role="status"></p><div id="without" class="row" hidden><button class="quiet" id="noshare">Start without photo sharing</button></div>
     <button class="quiet" id="change">Go back and change something</button>`;
   window.scrollTo(0,0);
-  const begin = d => { if(game.d) game.st = Date.now(); hostGame.save({ game, at:Date.now(), drive:d||null }); showQR(game); window.scrollTo(0,0); };
+  const begin = async d => { if(game.d) game.st = Date.now(); let short = {};
+    if(DRIVE_ID && ls.get("bingo-hostkey")){ $("go").disabled = true; $("without").hidden = true; $("gomsg").textContent = "Making your short link…";
+      short = await shorten(game); if(!$("go")) return; }
+    hostGame.save({ game, at:Date.now(), drive:d||null, ...short }); showQR(game); window.scrollTo(0,0); };
   $("go").onclick = async () => {
     if(!share) return begin();
     $("go").disabled = true; $("without").hidden = true; $("gomsg").textContent = "Making a folder in your Drive…";
@@ -284,18 +305,36 @@ const clockNote = (game, photos) => game.d && (game.st - Date.now() > 30000 || (
 
 async function showQR(game){
   setHash("#host");
-  const link = location.origin + location.pathname + "#g=" + await packZ(game);
+  const base = location.origin + location.pathname.replace(/index\.html$/, "") + "#", mine = hostGame.load();
+  const held = mine && mine.game.s === game.s ? mine : null;
+  // Codes last 14 days; quietly make a new one when resuming an older game.
+  if(held && held.code && Date.now() - (held.codeAt||0) > 13*86400000){ delete held.code; Object.assign(held, await shorten(game)); hostGame.save(held); }
+  const short = held && CODE.test(held.code) ? held.code : "", link = base + (short || "g=" + await packZ(game));
   app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2>
     ${game.d?`<div class="caption centre" id="clock" style="margin:6px 0 0"></div>`:""}<div id="qr"></div>
-    <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Fill the whole card to win.</p>
+    <p class="centre">Find someone who fits a square, take a selfie with them, add their name. Fill the whole card to win.</p>
     <p class="centre small">${game.u?"Selfies are copied to the host's Drive only if that guest says yes.":"Photos stay on the phone that took them."}</p>
     ${game.u?`<div class="row"><button class="quiet" id="uploads"></button></div><p class="centre small" id="upmsg" role="status"></p>`:""}
+    <p class="centre small" style="margin-bottom:0">Can't scan it? Send them the link${short?", or read it out":""}.</p>
+    ${short?`<p class="centre" id="shortlink" style="margin:6px 0 0;color:#f7f0e1;font-weight:700;overflow-wrap:anywhere">${esc(link.replace(/^https?:\/\//,""))}</p>`:""}
+    <div class="row" style="flex-wrap:nowrap"><button id="sharelink">Share the link</button><button class="quiet" id="copylink">Copy it</button></div>
+    <p class="centre small" id="linkmsg" role="status"></p>
+    ${DRIVE_ID && !short && ls.get("bingo-hostkey")?`<p class="small centre" id="longwhy">${held && held.codeErr==="key"?"Your Google script didn't accept the host key, so this is the long link.":"Google couldn't be reached, so this is the long link. It still works."}</p>
+      <div class="row"><button class="quiet" id="tryshort">Try for a shorter link</button></div>`:""}
     <div class="row"><button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button></div>
     <button class="quiet" id="back">Set up a new game</button>
     <p class="centre small">You can come straight back to this code from there.</p>`;
-  try { new QRCode($("qr"), { text:link, width:720, height:720, correctLevel:QRCode.CorrectLevel.L }); }
-  catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Trim the edited packs or your own squares.</p>`; }
+  try { new QRCode($("qr"), { text:link, width:720, height:720, correctLevel:short ? QRCode.CorrectLevel.Q : QRCode.CorrectLevel.L }); }
+  catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Share the link below instead, or trim your squares.</p>`; }
   $("back").onclick = host;
+  const say = t => { const m = $("linkmsg"); if(m) m.textContent = t; };
+  const copy = async () => { try { await navigator.clipboard.writeText(link); say("Copied. Paste it into a message."); }
+    catch { prompt("Copy this link:", link); } };
+  $("copylink").onclick = copy;
+  $("sharelink").onclick = async () => { if(!navigator.share) return copy();
+    try { await navigator.share({ title:game.t, text:`Here's your card for ${game.t}:`, url:link }); } catch(e) { if(!e || e.name !== "AbortError") copy(); } };
+  const ts = $("tryshort"); if(ts) ts.onclick = async () => { ts.disabled = true; ts.textContent = "Making your short link…";
+    const h = hostGame.load() || { game, at:Date.now() }; delete h.codeErr; Object.assign(h, await shorten(game)); hostGame.save(h); if($("tryshort")) showQR(game); };
   if(game.u){ const h = hostGame.load() || { game, drive:{ open:true } }, d = h.drive = h.drive || { open:true };
     const paint = m => { $("uploads").textContent = d.open ? "Close uploads to my Drive" : "Open uploads again";
       $("upmsg").innerHTML = (m ? esc(m)+" " : d.open ? "" : "Uploads are closed. Guests can still add photos to their own cards. ") + (d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener" style="color:#a9ecdf">See the photos in my Drive</a>` : ""); };
@@ -477,7 +516,7 @@ function drawCard(fresh){
     ${left!==null?`<div class="caption" id="clock" style="margin:2px 0 6px;${left<=60000?"color:#ff7a5c":""}">${up?"TIME'S UP":fmtLeft(left)+" left"}</div>`:""}
     ${clockNote(G, filled)?`<p class="small">${clockNote(G, filled)}</p>`:""}
     ${up&&!full?`<div class="banner">TIME'S UP! You can still keep adding photos.</div>`:""}
-    <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${card.length} filled. ${sharing()?"":"Photos stay on this phone."}</p>
+    <p class="small">Tap a square, take a selfie together, add their name. ${filled} of ${card.length} filled. ${sharing()?"":"Photos stay on this phone."}</p>
     ${G.u?`<p class="small">${sharing()?`<span id="sharestate" role="status">${esc(shareText())}</span>`:"You're not sharing with the host."} <a href="#" id="sharechange" style="color:#a9ecdf">Change</a></p>`:""}
     ${full?`<div class="banner">BINGO! Full card — go and shout! Then save your photos below.</div>`:""}
     <div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))">
@@ -652,17 +691,34 @@ function liveCamera(i, retake){
   $("close").onclick = () => { stopLive(); retake ? openSquare(i) : drawCard(); };
   me.start();
 }
+// Nobody types a guest list. Each phone remembers the people it has taken photos with,
+// newest first, so the first photo with someone is typed and every one after is a tap.
+function knownNames(){
+  const same = new Set(), out = [], add = n => { const k = String(n||"").trim().toLowerCase(); if(k && !same.has(k)){ same.add(k); out.push(String(n).trim()); } };
+  (Array.isArray(rec.names) ? rec.names : []).forEach(add);
+  Object.values(state).filter(x=>x && x.name).sort((a,b)=>(b.at||0)-(a.at||0)).forEach(x=>add(x.name));
+  [...G.n].sort((a,b)=>a.localeCompare(b)).forEach(add);   // codes made before this change carried a list
+  return out;
+}
 function pickName(i){
-  const names=[...G.n].sort((a,b)=>a.localeCompare(b));
+  const names = knownNames();
   app.innerHTML = `<h2>Who's that with you?</h2><p>“…${esc(card[i])}”</p>
-    <div class="names">${names.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-    <div class="row" style="margin-top:22px"><input type="text" id="other" placeholder="Someone else? Type their name"></div>
-    <button class="quiet" id="useother">Use that name</button>
-    <p class="centre small"><a href="#" id="skip" style="color:#bdb4d4">Skip the name</a></p>`;
-  const done = name => { state[i].name=name; save(); ding(); drawCard(true); };
-  app.querySelectorAll(".names button").forEach(b=>b.onclick=()=>done(b.dataset.n));
-  $("useother").onclick=()=>done($("other").value.trim());
-  $("skip").onclick=e=>{ e.preventDefault(); done(state[i].name||""); };
+    <div class="row"><input type="text" id="other" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Their name" placeholder="${names.length?"Type a new name, or tap one below":"Type their name"}"></div>
+    <button id="useother">Save name</button><p class="small" id="namemsg" role="status"></p>
+    <div class="names">${names.map((n,x)=>`<button data-x="${x}">${esc(n)}</button>`).join("")}</div>
+    <p class="centre small" style="margin-top:22px"><a href="#" id="skip" style="color:#bdb4d4">Skip the name</a></p>`;
+  const done = name => { state[i].name = name; if(name) rec.names = [name, ...names.filter(n=>n.toLowerCase() !== name.toLowerCase())].slice(0, 200);
+    save(); ding(); drawCard(true); window.scrollTo(0,0); };
+  const typed = () => $("other").value.trim().replace(/\s+/g, " ");
+  const useTyped = () => { const t = typed(); if(!t){ $("namemsg").textContent = "Type their name first, or skip it."; return; }
+    done(names.find(n=>n.toLowerCase() === t.toLowerCase()) || t); };
+  app.querySelectorAll(".names button").forEach(b=>b.onclick=()=>done(names[+b.dataset.x]));
+  $("other").oninput = () => { const t = typed().toLowerCase();
+    app.querySelectorAll(".names button").forEach(b=>{ b.hidden = !!t && !names[+b.dataset.x].toLowerCase().split(" ").some((_,w,all)=>all.slice(w).join(" ").startsWith(t)); }); };
+  $("other").onkeydown = e => { if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); useTyped(); } };
+  $("useother").onclick = useTyped;
+  $("skip").onclick = e => { e.preventDefault(); done(state[i].name||""); };
+  window.scrollTo(0,0); if(!names.length) $("other").focus();
 }
 function openSquare(i){
   app.innerHTML = `<img class="bigphoto" src="${state[i].photo}" alt="">
@@ -757,10 +813,15 @@ function confetti(){
 const resumed = location.hash === "#host" && hostGame.load();
 const g = new URLSearchParams(location.hash.slice(1)).get("g") || new URLSearchParams(location.search).get("g");
 window.addEventListener("hashchange", () => location.reload());
-(async () => { try { g ? await guest(checkGame(await unpackAny(g))) : resumed ? await showQR(resumed.game) : host(); }
+// Forgiving about lower case and a full stop picked up from a message.
+const code = (location.hash.match(/^#([a-z0-9]{8})(?![a-z0-9=])/i) || ["",""])[1].toUpperCase();
+const stray = location.hash.length > 1 && !g && location.hash !== "#host";   // a mistyped link mustn't land guests on the setup page
+(async () => { try { CODE.test(code) ? await guest(await fetchGame(code)) : g ? await guest(checkGame(await unpackAny(g))) : stray ? (() => { throw new Error("gone"); })() : resumed ? await showQR(resumed.game) : host(); }
 catch(e) { app.innerHTML = e && e.message === "old phone"
   ? `<h2>This phone's browser is too old for this game.</h2><p>Update the phone if you can, or share a card with someone else. Scanning again won't help.</p>`
-  : g ? `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`
+  : e && e.message === "offline" ? `<h2>Couldn't get your card.</h2><p>Check this phone's internet, then try again.</p><button onclick="location.reload()">Try again</button>`
+  : e && e.message === "gone" ? `<h2>That game link isn't working.</h2><p>It may have a typo, or the game has finished. Ask the host for the link again.</p>`
+  : g || CODE.test(code) ? `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`
   : `<h2>Something went wrong.</h2><p>Refresh the page to try again.</p>`; } })();
 </script>
 </body>
