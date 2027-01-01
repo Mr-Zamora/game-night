@@ -41,9 +41,9 @@
   .names button { text-align:left; font-size:24px; font-family:"Bricolage Grotesque",sans-serif; color:#17122b;
     background:linear-gradient(120deg,#f7f0e1,#ffe3c2); box-shadow:0 5px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.25); transform:rotate(-.6deg); }
   .names button:nth-child(even) { transform:rotate(.6deg); background:linear-gradient(120deg,#d7fff6,#a9ecdf); }
-  #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:fit-content; margin:24px auto;
+  #qr { background:#f7f0e1; padding:20px; border-radius:24px; width:min(400px,100%); margin:24px auto;
     box-shadow:0 24px 60px rgba(0,0,0,.45), 0 0 0 6px rgba(45,212,191,.35); }
-  #qr img, #qr canvas { display:block; }
+  #qr img, #qr canvas { display:block; width:100%; height:auto; }
   .small { font-size:14px; opacity:.85; } .centre { text-align:center; }
   details { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; }
   summary { font-weight:700; cursor:pointer; color:#a99fc4; }
@@ -53,7 +53,10 @@
     display:flex; align-items:center; justify-content:center; padding:8px; text-align:center; }
   .sq:nth-child(3n) { background:linear-gradient(160deg,#d7fff6,#a9ecdf); }
   .sq:nth-child(4n) { background:linear-gradient(160deg,#fff0d6,#ffd59a); }
-  .sq .prompt { font-size:clamp(12px,3.4vw,16px); font-weight:700; line-height:1.25; }
+  .sq .prompt { font-size:clamp(12px,3.4vw,16px); font-weight:700; line-height:1.18; max-width:100%; -webkit-hyphens:auto; hyphens:auto; }
+  .g4 { gap:6px; } .g4 .sq { padding:5px; aspect-ratio:3/4.3; }
+  .g5 { gap:5px; } .g5 .sq { padding:4px; border-radius:12px; aspect-ratio:3/4.7; }
+  #trouble { position:sticky; top:0; z-index:8; background:#ffb454; color:#17122b; font-weight:700; padding:14px 16px; text-align:center; line-height:1.4; }
   .sq img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .sq .cap { position:absolute; left:0; right:0; bottom:0; padding:8px 4px 3px; color:#fff7ec;
     font-size:clamp(8px,2.1vw,10px); font-weight:700; line-height:1.1; text-align:center;
@@ -70,6 +73,7 @@
 </style>
 </head>
 <body>
+<div id="trouble" role="alert" hidden></div>
 <main id="app"></main>
 <input id="cam" type="file" accept="image/*" capture="user" hidden>
 <script>
@@ -118,9 +122,13 @@ function checkGame(x){
 
 let form = null;   // what was ticked, so coming back from the preview loses nothing
 function host(){
+  const running = hostGame.load();
+  setHash("");
   const savedPacks = JSON.parse(localStorage.getItem("bingo-packs-v2")||"{}");
   app.innerHTML = `
     <h1>Human Bingo</h1>
+    ${running?`<div class="row"><button id="resume">Resume “${esc(running.game.t)}”</button></div>
+      <p class="small" style="margin-top:0">${running.at?`Started ${esc(new Date(running.at).toLocaleString("en-AU",{weekday:"short",hour:"numeric",minute:"2-digit",day:"numeric",month:"short"}))}. `:""}Same QR code, same countdown. Or set up a new game below.</p>`:""}
     <p style="margin:18px 0 8px">What's this one called? <span class="small">(shows on everyone's card — rename it for the event)</span></p>
     <input type="text" id="title" value="${esc(localStorage.getItem("bingo-title")||"Human Bingo")}">
     <p style="margin:20px 0 8px">Who's here tonight? One name per line.</p>
@@ -151,6 +159,7 @@ function host(){
   $("classsafe").onclick = () => { lockAdult(false); $("own").checked = false;
     document.querySelectorAll(".pk").forEach(c=>c.checked = c.value==="class");
     $("classnote").textContent = "Only the Class-safe pack. Your own squares are off."; };
+  if(running) $("resume").onclick = () => { showQR(running.game); window.scrollTo(0,0); };
   $("custom").value = localStorage.getItem("bingo-custom")||"";
   $("edits").innerHTML = Object.keys(PACKS).map(k=>`<div data-edit="${k}" ${k==="ma"?"hidden":""}><p style="margin:12px 0 6px">${PACKS[k][0]}</p>
     <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea></div>`).join("");
@@ -187,6 +196,11 @@ function host(){
     preview(game, chosen.map(k=>[PACKS[k][0], editedAll[k]]).concat(custom.length ? [["Your own squares", custom]] : []));
   };
 }
+// The running game is kept on this device, so a refresh, or a trip back to the names,
+// returns to the same code and the same countdown instead of starting a second game.
+const hostGame = { save(h){ try{ localStorage.setItem("bingo-host-game", JSON.stringify(h)); }catch{} },
+  load(){ try{ const h = JSON.parse(localStorage.getItem("bingo-host-game")); return h && { ...h, game:checkGame(h.game) }; }catch{ return null; } } };
+const setHash = h => history.replaceState(null, "", location.pathname + h);
 // The last look before anyone scans: the title and every square a guest could be dealt.
 function preview(game, groups){
   app.innerHTML = `<h2>Happy with these?</h2>
@@ -194,10 +208,11 @@ function preview(game, groups){
     <div class="caption" id="ptitle" style="margin:8px 0 18px">${esc(game.t)}</div>
     ${groups.map(([name, list])=>`<details open style="margin-top:10px"><summary>${esc(name)} (${list.length})</summary>
       <ul style="margin:10px 0 0;padding-left:20px;line-height:1.6;color:#f7f0e1">${list.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></details>`).join("")}
+    ${hostGame.load()?`<p class="small" style="margin:20px 0 0">This starts a new game with a new QR code. Anyone on “${esc(hostGame.load().game.t)}” keeps their card, but you won't be able to show that code again.</p>`:""}
     <div class="row" style="margin-top:22px"><button id="go">Looks good — show the QR code</button></div>
     <button class="quiet" id="change">Go back and change something</button>`;
   window.scrollTo(0,0);
-  $("go").onclick = () => { if(game.d) game.st = Date.now(); showQR(game); window.scrollTo(0,0); };
+  $("go").onclick = () => { if(game.d) game.st = Date.now(); hostGame.save({ game, at:Date.now() }); showQR(game); window.scrollTo(0,0); };
   $("change").onclick = () => { host(); window.scrollTo(0,0); };
 }
 
@@ -207,14 +222,16 @@ const fmtLeft = ms => { const t = Math.max(0, Math.ceil(ms/1000));
 const leftMs = game => game.d ? game.st + game.d*60000 - Date.now() : null;
 
 async function showQR(game){
+  setHash("#host");
   const link = location.origin + location.pathname + "#g=" + await packZ(game);
   app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2>
     ${game.d?`<div class="caption centre" id="clock" style="margin:6px 0 0"></div>`:""}<div id="qr"></div>
     <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Fill the whole card to win.</p>
     <p class="centre small">Photos stay on the phone that took them.</p>
     <div class="row"><button class="quiet" id="metoo">I'm playing too — open my card in a new tab</button></div>
-    <button class="quiet" id="back">Back to the names and packs</button>`;
-  try { new QRCode($("qr"), { text:link, width:360, height:360, correctLevel:QRCode.CorrectLevel.L }); }
+    <button class="quiet" id="back">Set up a new game</button>
+    <p class="centre small">You can come straight back to this code from there.</p>`;
+  try { new QRCode($("qr"), { text:link, width:720, height:720, correctLevel:QRCode.CorrectLevel.L }); }
   catch { $("qr").innerHTML = `<p style="color:#17122b;padding:10px">That game is too big for one QR code. Trim the edited packs or your own squares.</p>`; }
   $("back").onclick = host;
   $("metoo").onclick = () => window.open(link, "_blank");
@@ -225,8 +242,8 @@ async function showQR(game){
 }
 
 // ---- guest ----
-let G, card, state, salt, key, celebrated = {};
-function guest(game){
+let G, card, state, rec, salt, key, celebrated = {};
+async function guest(game){
   G = game;
   salt = localStorage.getItem("bingo-salt");
   if(!salt){ salt = String(Math.floor(Math.random()*2**31)); localStorage.setItem("bingo-salt", salt); }
@@ -235,8 +252,16 @@ function guest(game){
   for(let i=order.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
   card = order.slice(0, game.g*game.g).map(i=>pool[i]);
   key = "bingo-card-" + game.s;
-  try { state = JSON.parse(localStorage.getItem(key)||"{}"); } catch { state = {}; }
+  rec = await loadCard();
+  // The card keeps its own squares. Editing a pack mid-game can't move a caption
+  // onto somebody else's photo.
+  if(rec.squares && rec.squares.length && rec.g===G.g) card = rec.squares; else rec.squares = card;
+  rec.t = G.t; rec.g = G.g; rec.s = G.s; state = rec.sq;
+  await save();
+  others = await oldGames();
   drawCard();
+  window.addEventListener("resize", fitPrompts);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitPrompts);
   if(game.d){ let wasUp = leftMs(game) <= 0;
     setInterval(() => { const c = $("clock"); if(!c) return;
       const left = leftMs(game), upNow = left <= 0;
@@ -244,15 +269,68 @@ function guest(game){
       c.style.color = left <= 60000 ? "#ff7a5c" : "";
       if(upNow && !wasUp){ wasUp = true; drawCard(); } }, 500); }
 }
-const save = () => { try{ localStorage.setItem(key, JSON.stringify(state)); }catch{} };
-const idbOpen = () => new Promise((res, rej) => { const r = indexedDB.open("bingo-photos", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("orig");
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-async function putOrig(k, blob){ try { const db = await idbOpen();
-  db.transaction("orig", "readwrite").objectStore("orig").put(blob, k); } catch {} }
-async function getOrig(k){ try { const db = await idbOpen();
-  return await new Promise(res => { const q = db.transaction("orig").objectStore("orig").get(k);
-    q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } }
+// ---- where a card lives ----
+// Cards (squares, names, card-sized photos) sit in IndexedDB, which has room for many
+// games. localStorage held them before and filled up; it is now only the fallback.
+const LS = "bingo-card-";
+const openDb = (name, store) => { let p; return () => p || (p = new Promise((res, rej) => {
+  const r = indexedDB.open(name, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore(store);
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }).catch(e => { p = null; throw e; })); };
+const photosDb = openDb("bingo-photos", "orig"), cardsDb = openDb("bingo-cards", "cards");
+// Done means written: resolves when the transaction commits, rejects if the phone is full.
+const dbRun = async (open, store, mode, work) => { const db = await open();
+  return new Promise((res, rej) => { const tx = db.transaction(store, mode), q = work(tx.objectStore(store));
+    tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error || new Error("not saved")); }); };
+async function loadCard(){
+  let a = null, b = null;
+  try { a = await dbRun(cardsDb, "cards", "readonly", o => o.get(key)); } catch {}
+  try { b = JSON.parse(localStorage.getItem(key)); } catch {}
+  if(b && b.v !== 2) b = { v:2, rev:0, sq:b };           // a card from before this change
+  const best = a && b ? (a.rev >= b.rev ? a : b) : a || b;
+  return best && best.sq ? best : { v:2, rev:0, sq:{} };
+}
+let saving = Promise.resolve(true);
+function save(){
+  rec.rev = Date.now();
+  const snapshot = JSON.parse(JSON.stringify(rec)), k = key;
+  return saving = saving.then(async () => {
+    try { await dbRun(cardsDb, "cards", "readwrite", o => o.put(snapshot, k)); try { localStorage.removeItem(k); } catch {} return true; }
+    catch { try { localStorage.setItem(k, JSON.stringify(snapshot)); return true; } catch { return false; } }
+  }).then(good => { trouble(good ? "" : "Your phone couldn't save your card — its storage may be full. Keep this page open and save your photos now."); return good; });
+}
+const trouble = text => { const t = $("trouble"); t.textContent = text; t.hidden = !text; };
+async function putOrig(k, blob){ try { await dbRun(photosDb, "orig", "readwrite", o => o.put(blob, k)); return true; } catch { return false; } }
+async function getOrig(k){ try { return await dbRun(photosDb, "orig", "readonly", o => o.get(k)) || null; } catch { return null; } }
+
+// ---- old games: only ever cleared by the guest ----
+let others = [];
+async function oldGames(){
+  const found = {}, count = c => Object.values(c.sq||{}).filter(x=>x && x.photo).length;
+  try { for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(!k.startsWith(LS)) continue;
+    try { const v = JSON.parse(localStorage.getItem(k)); found[k] = { k, n:count(v.v===2?v:{sq:v}), t:v.v===2?v.t:"", at:v.v===2?v.rev:0 }; } catch {} } } catch {}
+  try { const keys = await dbRun(cardsDb, "cards", "readonly", o => o.getAllKeys());
+    for(const k of keys){ const v = await dbRun(cardsDb, "cards", "readonly", o => o.get(k)); found[k] = { k, n:count(v), t:v.t, at:v.rev }; } } catch {}
+  delete found[key];
+  return Object.values(found).filter(x=>x.n).sort((a,b)=>b.at-a.at);
+}
+async function clearGame(k){
+  try { await dbRun(cardsDb, "cards", "readwrite", o => o.delete(k)); } catch {}
+  try { await dbRun(photosDb, "orig", "readwrite", o => o.delete(IDBKeyRange.bound(k+":", k+":\uffff"))); } catch {}
+  try { localStorage.removeItem(k); } catch {}
+}
+function drawOld(){
+  app.innerHTML = `<h2>Photos from old games</h2>
+    <p>These are still on this phone. Clearing a game deletes its card and photos from here for good. Anything you've already saved to your phone's gallery stays.</p>
+    ${others.map((o,i)=>`<div class="row"><div style="flex:1 1 160px"><b>${esc(o.t||"Earlier game")}</b><br>
+      <span class="small">${o.n} photo${o.n===1?"":"s"}${o.at?" · "+esc(new Date(o.at).toLocaleDateString("en-AU")):""}</span></div>
+      <button class="quiet clear" data-i="${i}" style="width:auto;padding:12px 18px;font-size:16px">Clear</button></div>`).join("") || "<p>Nothing left to clear.</p>"}
+    <button id="close">Back to my card</button>`;
+  app.querySelectorAll(".clear").forEach(b=>b.onclick=async()=>{ const o = others[+b.dataset.i];
+    if(!confirm(`Delete ${o.n} photo${o.n===1?"":"s"} from “${o.t||"Earlier game"}”? This can't be undone.`)) return;
+    await clearGame(o.k); others = await oldGames(); drawOld(); });
+  $("close").onclick = () => drawCard();
+}
 const caption = i => (state[i] && state[i].name ? state[i].name+" " : "") + card[i];
 
 function winLines(){
@@ -272,19 +350,29 @@ function drawCard(fresh){
     ${up&&!full?`<div class="banner">TIME'S UP! You can still keep adding photos.</div>`:""}
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
     ${full?`<div class="banner">BINGO! Full card — go and shout! Then save your photos below.</div>`:""}
-    <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
+    <div class="grid g${n}" style="grid-template-columns:repeat(${n},minmax(0,1fr))">
     ${card.map((p,i)=> state[i]&&state[i].photo
       ? `<div class="sq" data-i="${i}"><img src="${state[i].photo}" alt=""><div class="cap">${esc(caption(i))}</div></div>`
       : `<div class="sq" data-i="${i}"><div class="prompt">${esc(p)}</div></div>`).join("")}
     </div>
     <button class="quiet" id="export" style="margin-top:20px">Save my card as a picture</button>
     ${filled?`<div class="row"><button class="quiet" id="saveall">Save all my photos</button></div>
-    <p class="centre small">Your photos live in this browser until you save them. Closing the tab is fine — they'll be here when you come back tonight — but save them to your phone to keep them for good.</p>`:""}`;
+    <p class="centre small">Your photos live in this browser until you save them. Closing the tab is fine — they'll be here when you come back tonight — but save them to your phone to keep them for good.</p>`:""}
+    ${others.length?`<p class="centre small"><a href="#" id="old" style="color:#bdb4d4">Clear photos from old games (${others.length})</a></p>`:""}`;
+  const old = $("old"); if(old) old.onclick = e => { e.preventDefault(); drawOld(); window.scrollTo(0,0); };
+  fitPrompts();
   const eb = $("export"); if(eb) eb.onclick = exportCard;
   const sb = $("saveall"); if(sb) sb.onclick = saveAllPhotos;
   app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
     (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i, ()=>pickName(i)); });
   if(fresh && full && !celebrated.full){ celebrated = { full:true }; confetti(); }
+}
+// Long squares on small phones used to be cut off. Shrink each one until all of it shows.
+function fitPrompts(){
+  app.querySelectorAll(".sq .prompt").forEach(p => { const box = p.parentElement, cs = getComputedStyle(box);
+    const w = box.clientWidth - parseFloat(cs.paddingLeft)*2, h = box.clientHeight - parseFloat(cs.paddingTop)*2;
+    p.style.fontSize = ""; let size = parseFloat(getComputedStyle(p).fontSize);
+    while(size > 7 && (p.scrollWidth > Math.ceil(w) || p.scrollHeight > h)){ size -= .5; p.style.fontSize = size + "px"; } });
 }
 async function saveAllPhotos(){
   // One tap hands every selfie over at once — originals where we have them,
@@ -418,9 +506,10 @@ function confetti(){
 }
 // Everything after # stays on the phone: browsers never send it to the web host, so
 // players' names stay out of its logs. Codes made before this change used ?g= and still open.
+const resumed = location.hash === "#host" && hostGame.load();
 const g = new URLSearchParams(location.hash.slice(1)).get("g") || new URLSearchParams(location.search).get("g");
 window.addEventListener("hashchange", () => location.reload());
-(async () => { try { g ? guest(checkGame(await unpackAny(g))) : host(); }
+(async () => { try { g ? await guest(checkGame(await unpackAny(g))) : resumed ? await showQR(resumed.game) : host(); }
 catch { app.innerHTML = `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`; } })();
 </script>
 </body>
