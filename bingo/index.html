@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Human Bingo</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../lib/qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -102,7 +102,21 @@ async function unpackAny(str){
   return unpack(str);   // older codes still open
 }
 const lines = t => t.split("\n").map(s=>s.trim()).filter(Boolean);
+// A link can be written by anyone, so nothing in it is trusted: every field is
+// checked and rebuilt here before any of it reaches the page.
+function checkGame(x){
+  const text = (v, max) => String(v).slice(0, max), list = (v, max) => Array.isArray(v) ? v.slice(0, 2000).map(t=>text(t, max)) : [];
+  const packs = Object.keys(PACKS), out = {};
+  if(!x || ![3,4,5].includes(x.g) || !Number.isFinite(x.s)) throw new Error("bad game");
+  out.n = list(x.n, 80); out.p = packs.filter(k => Array.isArray(x.p) && x.p.includes(k));
+  out.g = x.g; out.t = text(x.t||"Human Bingo", 120); out.s = Math.floor(x.s);
+  if(Number.isFinite(x.d) && Number.isFinite(x.st) && x.d > 0){ out.d = x.d; out.st = x.st; }
+  if(Array.isArray(x.c)) out.c = list(x.c, 300);
+  if(x.e && typeof x.e === "object"){ out.e = {}; packs.forEach(k => { if(Array.isArray(x.e[k])) out.e[k] = list(x.e[k], 300); }); }
+  return out;
+}
 
+let form = null;   // what was ticked, so coming back from the preview loses nothing
 function host(){
   const savedPacks = JSON.parse(localStorage.getItem("bingo-packs-v2")||"{}");
   app.innerHTML = `
@@ -113,7 +127,8 @@ function host(){
     <textarea id="names" placeholder="Rom&#10;Kathy&#10;Jack&#10;Craig">${esc(localStorage.getItem("bingo-names")||"")}</textarea>
     <p style="margin:20px 0 8px">Packs</p>
     <div id="packs" class="row" style="gap:8px"></div>
-    <div class="row"><button class="quiet" id="classsafe" style="width:auto;padding:12px 18px;font-size:16px">Class-safe only</button></div>
+    <div class="row"><button class="quiet" id="classsafe" style="width:auto;padding:12px 18px;font-size:16px">Class-safe only</button>
+      <span class="small" id="classnote"></span></div>
     <div class="row"><label><input type="checkbox" id="unlock"> Unlock the adult pack</label>
       <span id="mawrap"></span></div>
     <div class="row"><span style="color:#c3b9dd">Minutes to play</span>
@@ -124,23 +139,31 @@ function host(){
       <button class="quiet" id="reset" style="margin-top:10px">Restore the original squares</button></details>
     <p style="margin:18px 0 8px">Your own squares <span class="small">(optional, one per line — "has been to Japan")</span></p>
     <textarea id="custom" style="min-height:84px" placeholder="has been to Japan&#10;has played GTA VI"></textarea>
-    <button id="start">Show the QR code</button><p id="msg" class="small"></p>`;
+    <div class="row"><label><input type="checkbox" id="own" checked> Include my own squares in this game</label></div>
+    <button id="start">Check the squares</button><p id="msg" class="small"></p>`;
   const keys = Object.keys(PACKS).filter(k=>k!=="ma");
   $("packs").innerHTML = keys.map(k=>`<label style="background:rgba(255,255,255,.08);padding:9px 13px;border-radius:999px"><input type="checkbox" class="pk" value="${k}" ${k==="class"?"":"checked"}> ${PACKS[k][0]}</label>`).join("");
-  $("unlock").onchange = e => $("mawrap").innerHTML = e.target.checked
-    ? `<label style="background:rgba(255,93,71,.2);padding:9px 13px;border-radius:999px"><input type="checkbox" class="pk" value="ma" checked> ${PACKS.ma[0]}</label>` : "";
-  $("classsafe").onclick = () => { document.querySelectorAll(".pk").forEach(c=>c.checked = c.value==="class");
-    $("unlock").checked=false; $("mawrap").innerHTML=""; };
+  const lockAdult = open => { $("unlock").checked = open;
+    $("mawrap").innerHTML = open
+      ? `<label style="background:rgba(255,93,71,.2);padding:9px 13px;border-radius:999px"><input type="checkbox" class="pk" value="ma" checked> ${PACKS.ma[0]}</label>` : "";
+    document.querySelector('[data-edit="ma"]').hidden = !open; };
+  $("unlock").onchange = e => lockAdult(e.target.checked);
+  $("classsafe").onclick = () => { lockAdult(false); $("own").checked = false;
+    document.querySelectorAll(".pk").forEach(c=>c.checked = c.value==="class");
+    $("classnote").textContent = "Only the Class-safe pack. Your own squares are off."; };
   $("custom").value = localStorage.getItem("bingo-custom")||"";
-  $("edits").innerHTML = Object.keys(PACKS).map(k=>`<p style="margin:12px 0 6px">${PACKS[k][0]}</p>
-    <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea>`).join("");
+  $("edits").innerHTML = Object.keys(PACKS).map(k=>`<div data-edit="${k}" ${k==="ma"?"hidden":""}><p style="margin:12px 0 6px">${PACKS[k][0]}</p>
+    <textarea class="pkedit" data-k="${k}" style="min-height:120px">${esc((savedPacks[k]||PACKS[k][1]).join("\n"))}</textarea></div>`).join("");
   $("reset").onclick = () => { localStorage.removeItem("bingo-packs-v2");
     document.querySelectorAll(".pkedit").forEach(t=>t.value=PACKS[t.dataset.k][1].join("\n")); };
+  if(form){ if(form.p.includes("ma")) lockAdult(true);
+    document.querySelectorAll(".pk").forEach(c=>c.checked = form.p.includes(c.value));
+    $("own").checked = form.own; document.querySelector(`input[name=grid][value="${form.g}"]`).checked = true; }
   $("start").onclick = () => {
     const names = lines($("names").value);
     if(names.length<2){ $("msg").textContent="Add at least two names."; return; }
     const chosen = [...document.querySelectorAll(".pk:checked")].map(c=>c.value);
-    const custom = lines($("custom").value);
+    const custom = $("own").checked ? lines($("custom").value) : [];
     if(!chosen.length && !custom.length){ $("msg").textContent="Pick a pack, or add your own squares."; return; }
     const title = $("title").value.trim() || "Human Bingo";
     localStorage.setItem("bingo-title", title);
@@ -160,8 +183,22 @@ function host(){
     const game = { n:names, p:chosen, g:grid, t:title, s:Math.floor(Math.random()*2**31), d:mins, st:Date.now() };
     if(custom.length) game.c = custom;
     if(Object.keys(edited).length) game.e = edited;
-    showQR(game);
+    form = { p:chosen, own:$("own").checked, g:grid };
+    preview(game, chosen.map(k=>[PACKS[k][0], editedAll[k]]).concat(custom.length ? [["Your own squares", custom]] : []));
   };
+}
+// The last look before anyone scans: the title and every square a guest could be dealt.
+function preview(game, groups){
+  app.innerHTML = `<h2>Happy with these?</h2>
+    <p>These could land on anyone's card. The title on every card will be:</p>
+    <div class="caption" id="ptitle" style="margin:8px 0 18px">${esc(game.t)}</div>
+    ${groups.map(([name, list])=>`<details open style="margin-top:10px"><summary>${esc(name)} (${list.length})</summary>
+      <ul style="margin:10px 0 0;padding-left:20px;line-height:1.6;color:#f7f0e1">${list.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></details>`).join("")}
+    <div class="row" style="margin-top:22px"><button id="go">Looks good — show the QR code</button></div>
+    <button class="quiet" id="change">Go back and change something</button>`;
+  window.scrollTo(0,0);
+  $("go").onclick = () => { if(game.d) game.st = Date.now(); showQR(game); window.scrollTo(0,0); };
+  $("change").onclick = () => { host(); window.scrollTo(0,0); };
 }
 
 const fmtLeft = ms => { const t = Math.max(0, Math.ceil(ms/1000));
@@ -170,7 +207,7 @@ const fmtLeft = ms => { const t = Math.max(0, Math.ceil(ms/1000));
 const leftMs = game => game.d ? game.st + game.d*60000 - Date.now() : null;
 
 async function showQR(game){
-  const link = location.origin + location.pathname + "?g=" + await packZ(game);
+  const link = location.origin + location.pathname + "#g=" + await packZ(game);
   app.innerHTML = `<h2 class="centre">Scan this. Your card's already there.</h2>
     ${game.d?`<div class="caption centre" id="clock" style="margin:6px 0 0"></div>`:""}<div id="qr"></div>
     <p class="centre">Find someone who fits a square, take a selfie with them, tap their name. Fill the whole card to win.</p>
@@ -232,7 +269,7 @@ function drawCard(fresh){
   const left = leftMs(G), up = left !== null && left <= 0;
   app.innerHTML = `<h2>${esc(G.t||"Human Bingo")}</h2>
     ${left!==null?`<div class="caption" id="clock" style="margin:2px 0 6px;${left<=60000?"color:#ff7a5c":""}">${up?"TIME'S UP":fmtLeft(left)+" left"}</div>`:""}
-    ${up&&!full?`<div class="banner">TIME'S UP! Pencils down — save your photos below before you go.</div>`:""}
+    ${up&&!full?`<div class="banner">TIME'S UP! You can still keep adding photos.</div>`:""}
     <p class="small">Tap a square, take a selfie together, tap their name. ${filled} of ${n*n} filled. Photos stay on this phone.</p>
     ${full?`<div class="banner">BINGO! Full card — go and shout! Then save your photos below.</div>`:""}
     <div class="grid" style="grid-template-columns:repeat(${n},1fr)">
@@ -379,8 +416,11 @@ function confetti(){
     d.style.animationDelay=(Math.random()*.5)+"s"; document.body.appendChild(d);
     setTimeout(()=>d.remove(),3400); }
 }
-const g = new URLSearchParams(location.search).get("g");
-(async () => { try { g ? guest(await unpackAny(g)) : host(); }
+// Everything after # stays on the phone: browsers never send it to the web host, so
+// players' names stay out of its logs. Codes made before this change used ?g= and still open.
+const g = new URLSearchParams(location.hash.slice(1)).get("g") || new URLSearchParams(location.search).get("g");
+window.addEventListener("hashchange", () => location.reload());
+(async () => { try { g ? guest(checkGame(await unpackAny(g))) : host(); }
 catch { app.innerHTML = `<h2>That QR code didn't read properly.</h2><p>Scan the host's screen again.</p>`; } })();
 </script>
 </body>
