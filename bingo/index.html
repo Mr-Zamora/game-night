@@ -56,6 +56,9 @@
   .sq .prompt { font-size:clamp(12px,3.4vw,16px); font-weight:700; line-height:1.18; max-width:100%; -webkit-hyphens:auto; hyphens:auto; }
   .g4 { gap:6px; } .g4 .sq { padding:5px; aspect-ratio:3/4.3; }
   .g5 { gap:5px; } .g5 .sq { padding:4px; border-radius:12px; aspect-ratio:3/4.7; }
+  #view { position:relative; border-radius:24px; overflow:hidden; background:#000; box-shadow:0 24px 60px rgba(0,0,0,.45); }
+  #view video, #view canvas { display:block; width:100%; max-height:62vh; object-fit:contain; }
+  #view video.mirror { transform:scaleX(-1); }
   #trouble { position:sticky; top:0; z-index:8; background:#ffb454; color:#17122b; font-weight:700; padding:14px 16px; text-align:center; line-height:1.4; }
   .sq img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .sq .cap { position:absolute; left:0; right:0; bottom:0; padding:8px 4px 3px; color:#fff7ec;
@@ -76,6 +79,7 @@
 <div id="trouble" role="alert" hidden></div>
 <main id="app"></main>
 <input id="cam" type="file" accept="image/*" capture="user" hidden>
+<input id="gal" type="file" accept="image/*" hidden>
 <script>
 // No game server. The QR carries the game, and photos stay on the phone that took them
 // unless the host turns on Drive sharing AND that guest says yes. Never for class games.
@@ -325,7 +329,8 @@ async function guest(game){
   rec.t = G.t; rec.g = G.g; rec.s = G.s; state = rec.sq;
   await save();
   others = await oldGames();
-  if(G.u && !rec.share) askShare(); else drawCard();
+  const note = readNote();
+  if(note) await pickUp(note); else if(G.u && !rec.share) askShare(); else drawCard();
   if(G.u){ window.addEventListener("online", sendPhotos); setInterval(sendPhotos, 30000);
     document.addEventListener("visibilitychange", () => { if(!document.hidden) sendPhotos(); }); }
   window.addEventListener("resize", fitPrompts);
@@ -483,14 +488,16 @@ function drawCard(fresh){
     <button class="quiet" id="export" style="margin-top:20px">Save my card as a picture</button>
     ${filled?`<div class="row"><button class="quiet" id="saveall">Save all my photos</button></div>
     <p class="centre small">Your photos live in this browser until you save them. Closing the tab is fine — they'll be here when you come back tonight — but save them to your phone to keep them for good.</p>`:""}
+    ${canLive()?`<p class="centre small">Using ${liveFirst()?"the in-game camera":"your phone's own camera"}. <a href="#" id="camtype" style="color:#bdb4d4">Switch camera type</a></p>`:""}
     ${others.length?`<p class="centre small"><a href="#" id="old" style="color:#bdb4d4">Clear photos from old games (${others.length})</a></p>`:""}`;
   const old = $("old"); if(old) old.onclick = e => { e.preventDefault(); drawOld(); window.scrollTo(0,0); };
+  const ct = $("camtype"); if(ct) ct.onclick = e => { e.preventDefault(); ls.set("bingo-camera", liveFirst() ? "phone" : "game"); drawCard(); };
   const sc = $("sharechange"); if(sc) sc.onclick = e => { e.preventDefault(); askShare(); window.scrollTo(0,0); };
   fitPrompts(); sendPhotos();
   const eb = $("export"); if(eb) eb.onclick = exportCard;
   const sb = $("saveall"); if(sb) sb.onclick = saveAllPhotos;
   app.querySelectorAll(".sq").forEach(s=>s.onclick=()=>{ const i=+s.dataset.i;
-    (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i, ()=>pickName(i)); });
+    (state[i]&&state[i].photo) ? openSquare(i) : takePhoto(i); });
   if(fresh && full && !celebrated.full){ celebrated = { full:true }; confetti(); }
 }
 // Long squares on small phones used to be cut off. Shrink each one until all of it shows.
@@ -521,22 +528,129 @@ async function saveAllPhotos(){
   files.forEach((f, n) => setTimeout(() => { const a=document.createElement("a");
     a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, n*350));
 }
-function takePhoto(i, next){
-  const cam=$("cam"); cam.value="";
-  cam.onchange = () => { const f=cam.files[0]; if(!f) return;
-    const img=new Image();
-    img.onload = async () => { const s=Math.min(1, 480/Math.max(img.width,img.height));
-      const cv=document.createElement("canvas"); cv.width=img.width*s; cv.height=img.height*s;
-      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-      URL.revokeObjectURL(img.src);
-      state[i] = { ...(state[i]||{}), photo:cv.toDataURL("image/jpeg",.72), at:Date.now() }; save();
-      // Keep the photo exactly as their camera took it. If there's no room, drop the previous
-      // original too, so a retake is never saved or shared as the old photo.
-      if(!await putOrig(key+":"+i, f)) try { await dbRun(photosDb, "orig", "readwrite", o => o.delete(key+":"+i)); } catch {}
-      next(); };
-    img.onerror = () => { URL.revokeObjectURL(img.src); alert("That photo didn't work. Please try again."); };
-    img.src = URL.createObjectURL(f); };
-  cam.click();
+// ---- taking a photo ----
+// Opening the phone's own camera puts this page in the background, and Android may close it
+// to free memory. The page comes back reloaded, with the photo lost. Specs don't predict which
+// phones do it, so the game leaves itself a note before the camera opens. A note still there
+// after a reload means it happened, and that phone uses the in-game camera from then on.
+const NOTE = "bingo-pending";
+const leaveNote = n => ls.set(NOTE, JSON.stringify({ k:key, at:Date.now(), ...n })), dropNote = () => ls.del(NOTE);
+const readNote = () => { try { const n = JSON.parse(ls.get(NOTE));
+  return n && n.k === key && Number.isInteger(n.i) && card[n.i] !== undefined && Date.now() - n.at < 15*60000 ? n : null; } catch { return null; } };
+const canLive = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const liveFirst = () => canLive() && (ls.get("bingo-camera") || (navigator.deviceMemory <= 4 ? "game" : "phone")) === "game";
+const after = (i, retake) => retake ? openSquare(i) : pickName(i);
+
+function takePhoto(i, retake){ liveFirst() ? liveCamera(i, retake) : phonePhoto(i, retake, "cam"); }
+
+function phonePhoto(i, retake, from){   // from: "cam" opens their camera, "gal" their gallery
+  const input = $(from); input.value = "";
+  leaveNote({ i, retake:!!retake, step:"camera" });
+  // Let go of the in-game camera first, so the phone's own camera can have it.
+  if(from === "cam" && live && live.stream){ live.stream.getTracks().forEach(t=>t.stop()); live.stream = null; }
+  input.oncancel = () => { dropNote(); if(live && !live.stream && !live.shot) live.start(); };
+  input.onchange = () => { const f = input.files[0]; if(f) fromFile(i, f, retake); else dropNote(); };
+  input.click();
+}
+// Browsers without a "cancelled" event: back on the page for a while with no photo means they changed their mind.
+document.addEventListener("visibilitychange", () => { if(document.hidden || !key) return;
+  const n = readNote(); if(n && n.step === "camera") setTimeout(() => { const m = readNote(); if(m && m.at === n.at && m.step === "camera") dropNote(); }, 20000); });
+
+const dropOrig = async k => { try { await dbRun(photosDb, "orig", "readwrite", o => o.delete(k)); } catch {} };
+async function fromFile(i, f, retake, again){
+  const k = key+":"+i;
+  // Put the photo somewhere safe before opening it. If a huge picture crashes the page,
+  // the reload can pick it up and try once more.
+  leaveNote({ i, retake:!!retake, step:"shrink", again:!!again });
+  if(!again) await putOrig(k+":new", f);
+  let small; try { small = await shrink(f); }
+  catch { dropNote(); await dropOrig(k+":new"); alert("That photo didn't work. Please try again."); if(again) drawCard(); return; }
+  await keepPhoto(i, small, f);
+  dropNote(); stopLive(); after(i, retake);
+}
+async function shrink(f){
+  const img = new Image(), url = URL.createObjectURL(f);
+  try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }); return thumb(img, img.width, img.height); }
+  finally { img.src = ""; URL.revokeObjectURL(url); }
+}
+function thumb(src, w, h){ const s = Math.min(1, 480/Math.max(w, h)), cv = document.createElement("canvas");
+  cv.width = w*s; cv.height = h*s; cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height); return cv.toDataURL("image/jpeg", .72); }
+async function keepPhoto(i, photo, f){
+  const k = key+":"+i;
+  state[i] = { ...(state[i]||{}), photo, at:Date.now() }; await save();
+  // Keep the photo exactly as the camera took it. If there's no room, drop the previous
+  // original too, so a retake is never saved or shared as the old photo.
+  if(!await putOrig(k, f)) await dropOrig(k);
+  await dropOrig(k+":new");
+}
+// After a reload: finish a photo that was interrupted, or offer that square again.
+async function pickUp(n){
+  ls.set("bingo-camera", "game");
+  const k = key+":"+n.i, got = state[n.i] && state[n.i].photo && state[n.i].at >= n.at;
+  if(got){ dropNote(); await dropOrig(k+":new"); return after(n.i, n.retake); }
+  if(n.step === "shrink" && !n.again){ const f = await getOrig(k+":new");
+    if(f){ app.innerHTML = `<h2>Saving your photo…</h2>`; return fromFile(n.i, f, n.retake, true); } }
+  dropNote(); await dropOrig(k+":new");
+  app.innerHTML = `<h2>That photo didn't come through</h2>
+    <p>Your phone closed the game while the camera was open. ${canLive()?"Let's use the in-game camera instead, to help stop that happening again.":"Closing other apps first can help."} Your other photos are safe.</p>
+    <p>“…${esc(card[n.i])}”</p>
+    <div class="row"><button id="again">${canLive()?"Open the in-game camera":"Try again"}</button></div>
+    <button class="quiet" id="close">Back to my card</button>`;
+  $("again").onclick = () => takePhoto(n.i, n.retake);
+  $("close").onclick = () => drawCard();
+}
+
+// A camera inside the page: the browser is never in the background, and photos are about 2 megapixels.
+let live = null;
+function stopLive(){ if(!live) return; const l = live; live = null; if(l.stream) l.stream.getTracks().forEach(t=>t.stop()); }
+window.addEventListener("pagehide", stopLive);
+document.addEventListener("visibilitychange", () => { if(!live || live.shot) return;
+  if(document.hidden){ if(live.stream){ live.stream.getTracks().forEach(t=>t.stop()); live.stream = null; } } else live.start(); });
+function liveCamera(i, retake){
+  stopLive();
+  const me = live = { stream:null, face:"user", shot:null, turn:0 };
+  app.innerHTML = `<p style="margin:0 0 12px"><b>“…${esc(card[i])}”</b></p>
+    <div id="view"><video id="video" class="mirror" autoplay playsinline muted></video></div>
+    <p id="livemsg" role="status" class="centre"></p>
+    <div id="aim"><div class="row"><button id="snap" disabled>Take photo</button></div>
+      <div class="row"><button class="quiet" id="flip" disabled>Switch front/back camera</button></div></div>
+    <div id="check" hidden><div class="row"><button id="use">Use this photo</button></div>
+      <div class="row"><button class="quiet" id="redo">Take it again</button></div></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="quiet" id="byphone" style="font-size:15px;padding:13px 8px">Use my phone's camera</button>
+      <button class="quiet" id="bygal" style="font-size:15px;padding:13px 8px">Choose from gallery</button></div>
+    <button class="quiet" id="close">${retake?"Back to the photo":"Back to my card"}</button>`;
+  window.scrollTo(0,0);
+  const v = $("video"), here = () => live === me;
+  const ready = on => { if(here()) $("snap").disabled = $("flip").disabled = !on; };
+  me.start = async () => {
+    const turn = ++me.turn; ready(false);
+    if(me.stream){ me.stream.getTracks().forEach(t=>t.stop()); me.stream = null; }
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:me.face, width:{ ideal:1600 }, height:{ ideal:1200 } } });
+      if(!here() || turn !== me.turn || document.hidden){ st.getTracks().forEach(t=>t.stop()); return; }
+      me.stream = st; v.srcObject = st; v.classList.toggle("mirror", me.face === "user");
+      await v.play().catch(()=>{}); $("livemsg").textContent = "";
+      if(v.videoWidth) ready(true); else v.onloadedmetadata = () => ready(true);
+    } catch(e) { if(!here() || turn !== me.turn) return;
+      $("livemsg").textContent = e && e.name === "NotAllowedError" ? "The browser isn't allowed to use the camera. Allow it in the browser's settings for this page, or use one of the buttons below."
+        : "The in-game camera won't start on this phone. Use one of the buttons below.";
+      $("flip").disabled = false; }
+  };
+  $("flip").onclick = () => { me.face = me.face === "user" ? "environment" : "user"; me.start(); };
+  $("snap").onclick = () => { if(!v.videoWidth) return;
+    const cv = me.shot = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight;
+    cv.getContext("2d").drawImage(v, 0, 0); v.hidden = true; v.style.display = "none"; $("view").appendChild(cv);
+    $("aim").hidden = true; $("check").hidden = false; };
+  $("redo").onclick = () => { me.shot.remove(); me.shot = null; v.hidden = false; v.style.display = ""; $("aim").hidden = false; $("check").hidden = true;
+    if(!me.stream || !me.stream.active) me.start(); else v.play().catch(()=>{}); };
+  $("use").onclick = () => { const cv = me.shot; $("use").disabled = $("redo").disabled = true;
+    cv.toBlob(async blob => { if(!here()) return; stopLive();
+      const small = thumb(cv, cv.width, cv.height);
+      await keepPhoto(i, small, blob || await (await fetch(small)).blob()); after(i, retake); }, "image/jpeg", .9); };
+  // The live view stays up behind the chooser, so changing their mind there loses nothing.
+  $("byphone").onclick = () => phonePhoto(i, retake, "cam");
+  $("bygal").onclick = () => phonePhoto(i, retake, "gal");
+  $("close").onclick = () => { stopLive(); retake ? openSquare(i) : drawCard(); };
+  me.start();
 }
 function pickName(i){
   const names=[...G.n].sort((a,b)=>a.localeCompare(b));
@@ -573,7 +687,7 @@ function openSquare(i){
       a.download="human-bingo-selfie.jpg"; a.click(); }
   };
   $("rename").onclick=()=>pickName(i);                       // photo untouched
-  $("retake").onclick=()=>takePhoto(i, ()=>openSquare(i));   // name kept
+  $("retake").onclick=()=>takePhoto(i, true);   // name kept
   $("close").onclick=()=>drawCard();
 }
 
